@@ -12,6 +12,12 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
+# Datos generados: se regeneran con python -m src.data.limpieza
+data/interim/*
+data/processed/*
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
 # Salidas (no datos originales)
 reports/figures/*
 reports/results/*

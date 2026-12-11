@@ -1,0 +1,3 @@
+# Los CSV son datos originales: git debe guardarlos byte a byte,
+# sin convertir finales de línea.
+*.csv -text

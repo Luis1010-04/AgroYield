@@ -1,0 +1,60 @@
+# Configuración de AgroYield.
+# Aquí se cambian las decisiones del proyecto sin tocar el código.
+
+# Estado con el que se entrena (claves del SIAP).
+estado:
+  id: 13
+  nombre: Hidalgo
+
+# Años disponibles en data/raw/.
+anios: [2021, 2022, 2023, 2024, 2025]
+
+# El ranking inicial solo compara cultivos medidos en esta unidad.
+unidad_ranking: Tonelada
+
+# Un precio por tonelada menor a este valor (en pesos) se considera error de
+# captura y se deja vacío. Es un límite lógico, no estadístico: en Hidalgo hay dos
+# precios menores a 2 pesos y el siguiente más bajo pasa de 100, así que cualquier
+# límite entre esos valores marca los mismos dos registros.
+precio_minimo_valido: 50
+
+# --- Comparador de cultivos ---
+
+# Año que se estima. Solo se usan los años anteriores a él. Se queda en 2025 mientras
+# ese año esté reservado como prueba; después de la fase 3 se podrá cambiar a 2026.
+anio_a_estimar: 2025
+
+# Con menos años de registro, el cultivo se muestra aparte y no entra al ranking.
+minimo_anios_historial: 3
+
+# El precio estimado es la mediana de los últimos años con precio válido.
+anios_para_precio: 3
+
+# Años cuyo archivo publicó solo una parte de los cultivos.
+anios_catalogo_reducido: [2021]
+
+# Valle del Mezquital. PROVISIONAL: son los 22 municipios del DDR Mixquiahuala.
+# Para cambiar la región, agrega o quita líneas (clave del municipio: nombre).
+valle_mezquital:
+  3: Actopan
+  5: Ajacuba
+  6: Alfajayucan
+  9: El Arenal
+  10: Atitalaquia
+  13: Atotonilco de Tula
+  15: Cardonal
+  19: Chilcuautla
+  23: Francisco I. Madero
+  30: Ixmiquilpan
+  41: Mixquiahuala de Juárez
+  50: Progreso de Obregón
+  54: San Salvador
+  55: Santiago de Anaya
+  58: Tasquillo
+  63: Tepeji del Río de Ocampo
+  64: Tepetitlán
+  65: Tetepango
+  67: Tezontepec de Aldama
+  70: Tlahuelilpan
+  74: Tlaxcoapan
+  76: Tula de Allende

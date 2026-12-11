@@ -1,20 +1,32 @@
-# AgroYield — Análisis agrícola-meteorológico con Machine Learning
+# AgroYield — ¿Qué cultivo me conviene considerar?
 
-Proyecto de Machine Learning para estudiar la relación entre variables agrícolas
-y precipitaciones, sentando las bases para modelos predictivos futuros.
-**Estado actual: solo infraestructura; no hay modelos ni transformaciones de datos.**
+Proyecto de Machine Learning para comparar cultivos en Hidalgo. El usuario elige
+municipio, ciclo y modalidad, y el sistema muestra para cada cultivo su rendimiento
+esperado, su riesgo histórico, su valor estimado por hectárea y cuántos años de
+historial lo respaldan. Es apoyo para decidir, no una orden de qué sembrar.
+**Estado actual: comparador con promedios históricos; todavía no hay modelos.**
 
 ## Fuentes de datos
 
 | Archivo | Tipo | Granularidad | Columnas esperadas |
 |---|---|---|---|
-| `data/Cierre_agricola_mun_2021.csv` … `2025.csv` | Agrícola | Municipal / anual | `Anio, Idestado, Nomestado, Idddr, Nomddr, Idcader, Nomcader, Idmunicipio, Nommunicipio, Idciclo, Nomcicloproductivo, Idmodalidad, Nommodalidad, Idunidadmedida, Nomunidad, Idcultivo, Nomcultivo, Sembrada, Cosechada, Siniestrada, Volumenproduccion, Rendimiento, Preciomediorural, Valorproduccion` |
-| `data/PRECIPITACION_HORA.csv` | Meteorológico | Horario / estación | `estacionID, fecha, Precipitacion` |
+| `data/raw/Cierre_agricola_mun_2021.csv` … `2025.csv` | Agrícola | Municipal / anual | `Anio, Idestado, Nomestado, Idddr, Nomddr, Idcader, Nomcader, Idmunicipio, Nommunicipio, Idciclo, Nomcicloproductivo, Idmodalidad, Nommodalidad, Idunidadmedida, Nomunidad, Idcultivo, Nomcultivo, Sembrada, Cosechada, Siniestrada, Volumenproduccion, Rendimiento, Preciomediorural, Valorproduccion` |
+| `data/raw/PRECIPITACION_HORA.csv` | Meteorológico | Cada 10 minutos (nominal) / estación | `estacionID, fecha, Precipitacion` |
 
 Los encabezados reales fueron verificados y **coinciden** con los esperados.
-Los archivos originales viven directamente en `data/` (no en `data/raw/`); se
-conservan intactos en esa ubicación. Las carpetas `data/raw/`, `data/interim/`
-y `data/processed/` quedan disponibles para uso futuro.
+Los archivos originales están en `data/raw/` y no deben modificarse; sus huellas
+SHA-256 figuran en `docs/FASE_1_PREPARACION_ENTORNO.md`. `.gitattributes` impide
+que git convierta sus finales de línea. Las carpetas `data/interim/` y
+`data/processed/` quedan disponibles para uso futuro.
+
+**Codificación.** Los CSV agrícolas no son UTF-8: son compatibles con ISO-8859-1
+(Latin-1), por lo que al leerlos con pandas hay que indicar `encoding="latin-1"`.
+El de precipitación es ASCII.
+
+**Cobertura de la precipitación.** Pese a su nombre, `PRECIPITACION_HORA.csv` no
+es horario ni histórico: contiene 8,160 registros de 133 estaciones, del
+2025-06-02 00:00 al 2025-06-02 18:20, con una lectura cada 10 minutos en el
+97.8 % de los casos.
 
 ## Tecnologías
 
@@ -31,11 +43,10 @@ y `data/processed/` quedan disponibles para uso futuro.
 AgroYield/
 │
 ├── data/
-│   ├── raw/            (destino futuro de originales; vacío)
+│   ├── raw/            (CSV originales; no modificar)
 │   ├── interim/        (datos en proceso)
-│   ├── processed/      (datos listos para modelado)
-│   └── *.csv           (originales, en su ubicación actual)
-├── notebooks/          (01–05)
+│   └── processed/      (datos listos para modelado)
+├── notebooks/          (01, 02, 02b, 03–05)
 ├── src/
 │   ├── data/           (carga, lectura, validación)
 │   ├── features/       (ingeniería de características)
@@ -47,24 +58,43 @@ AgroYield/
 │   ├── figures/
 │   └── results/
 ├── configs/
-├── .venv/
+│   └── proyecto.yaml   (estado, municipios del Valle del Mezquital, límites)
+├── docs/               (informes de cada fase)
+├── .venv/              (no se versiona)
+├── .gitattributes      (protege los CSV originales)
 ├── pyproject.toml      (configuración de Ruff y Pytest)
 ├── requirements.txt    (versiones instaladas)
 └── README.md
 ```
 
+## Requisitos previos
+
+- Windows con PowerShell
+- Python 3.13 o superior (comprobar con `python --version`; si se abre Microsoft
+  Store, es un alias y no una instalación real)
+- Git
+
 ## Instrucciones (Windows PowerShell)
+
+Todos los comandos se ejecutan desde la raíz del proyecto.
 
 ### 1. Crear y activar el entorno virtual
 
 ```powershell
-cd C:\Users\LOQ\Documents\repos\AgroYield
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Si PowerShell bloquea la activación:
-`Set-ExecutionPolicy -Scope Process RemoteSigned`
+Para salir del entorno:
+
+```powershell
+deactivate
+```
+
+Si PowerShell bloquea la activación, no es necesario activar el entorno: los
+comandos siguientes llaman directamente a `.\.venv\Scripts\python.exe`. También se
+puede permitir solo en la sesión actual con
+`Set-ExecutionPolicy -Scope Process RemoteSigned`.
 
 ### 2. Instalar dependencias
 
@@ -74,18 +104,39 @@ Si PowerShell bloquea la activación:
 
 ### 3. Ejecutar Jupyter
 
+Registrar el kernel (una sola vez por equipo) y abrir Jupyter:
+
 ```powershell
+.\.venv\Scripts\python.exe -m ipykernel install --user --name agro-ml --display-name "Python (agro-ml)"
 .\.venv\Scripts\python.exe -m jupyter notebook
 ```
 
-El kernel **`Python (agro-ml)`** ya está registrado y puede seleccionarse en
-cada notebook.
+Los notebooks usan el kernel **`Python (agro-ml)`**.
 
-### 4. Ejecutar las pruebas
+### 4. Generar los datos limpios
+
+```powershell
+.\.venv\Scripts\python.exe -m src.data.limpieza
+```
+
+Crea `data/interim/cierre_hidalgo.csv`. Los notebooks 01 y 02 explican cada decisión.
+
+### 5. Comparar cultivos
+
+```powershell
+.\.venv\Scripts\python.exe -m src.models.comparador "Ixmiquilpan" "Otoño-Invierno" "Riego"
+```
+
+Muestra el ranking, los cultivos con poco historial y los perennes. Solo usa años
+anteriores al que se estima (`anio_a_estimar` en `configs/proyecto.yaml`). El cálculo
+y su evaluación con 2024 están en el notebook 02b.
+
+### 6. Ejecutar las pruebas y el control de calidad
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
 ## Estado actual y fases pendientes
@@ -93,25 +144,37 @@ cada notebook.
 **Completado:**
 - Estructura de directorios
 - Entorno virtual con dependencias instaladas
-- Notebooks 01–05 (plantillas con descripción)
+- Notebooks 03–05 (plantillas con descripción)
 - Configuración de Ruff y Pytest + prueba de estructura
 - Kernel de Jupyter registrado
+- CSV originales en `data/raw/`, con huellas SHA-256 registradas
+- Informe de la Fase 1 en `docs/FASE_1_PREPARACION_ENTORNO.md`
+- Exploración y limpieza de los datos agrícolas (notebooks 01 y 02)
+- Comparador de cultivos con promedios históricos, evaluado con 2024 (notebook 02b)
 
-**Pendiente (fases futuras):**
-1. Exploración y calidad de datos
-2. Análisis meteorológico
-3. Investigación de la relación geográfica estación–municipio
-4. Integración temporal y geográfica de ambas fuentes
-5. Definición de la variable objetivo
-6. Ingeniería de características y modelado
+**Pendiente:**
+1. Modelo de rendimiento (notebook 05)
+2. Agrupamiento de municipios
+3. Lluvia histórica de otra fuente, comparando con y sin lluvia
 
 ## Limitaciones conocidas
 
 - Los datos agrícolas tienen granularidad **municipal y anual**.
-- Los datos meteorológicos tienen granularidad **horaria** y están asociados a
-  estaciones.
+- Los datos meteorológicos tienen granularidad nominal de **10 minutos** y están
+  asociados a estaciones, identificadas solo por nombre (sin coordenadas ni
+  municipio).
+- La precipitación disponible cubre **menos de un día** (2025-06-02). No permite
+  estudiar su relación con la producción anual 2021–2025.
+- **No se ha verificado** que exista un histórico de precipitación 2021–2025 ni un
+  catálogo geográfico de estaciones.
 - Todavía **no se ha definido la relación geográfica** entre estaciones y
   municipios.
-- Todavía **no se ha definido la variable objetivo** del modelo.
-- La **integración temporal y geográfica** está pendiente de investigación.
-- Los CSV originales no se han movido a `data/raw/`; permanecen en `data/`.
+- El archivo de **2021 publica solo 82 cultivos** (más de 310 los demás años): que un
+  cultivo falte en 2021 no significa que no se sembrara.
+- No hay datos de costos: el valor por hectárea **no es ganancia**.
+- Los precios son pesos de cada año, sin ajustar por inflación.
+- El comparador **no supera a repetir el último año** (aciertan el primer cultivo en 42 y
+  43 de 47 grupos en 2024), y se evaluó con un solo año.
+- Uno de cada cuatro rendimientos de 2021–2023 es idéntico al de otro municipio, así
+  que algunos valores podrían asignarse por zona y no medirse en cada municipio.
+- La definición del Valle del Mezquital es **provisional** (DDR Mixquiahuala).

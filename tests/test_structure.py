@@ -18,12 +18,15 @@ REQUIRED_DIRS = [
     "reports/figures",
     "reports/results",
     "configs",
+    "docs",
 ]
 
 REQUIRED_FILES = [
     "pyproject.toml",
     "requirements.txt",
     "README.md",
+    ".gitattributes",
+    "docs/FASE_1_PREPARACION_ENTORNO.md",
     "src/__init__.py",
     "src/data/__init__.py",
     "src/features/__init__.py",
@@ -34,18 +37,19 @@ REQUIRED_FILES = [
 NOTEBOOKS = [
     "notebooks/01_exploracion_inicial.ipynb",
     "notebooks/02_calidad_y_limpieza.ipynb",
+    "notebooks/02b_comparador_historico.ipynb",
     "notebooks/03_analisis_meteorologico.ipynb",
     "notebooks/04_integracion_agricola_meteorologica.ipynb",
     "notebooks/05_modelado.ipynb",
 ]
 
 RAW_CSVS = [
-    "data/Cierre_agricola_mun_2021.csv",
-    "data/Cierre_agricola_mun_2022.csv",
-    "data/Cierre_agricola_mun_2023.csv",
-    "data/Cierre_agricola_mun_2024.csv",
-    "data/Cierre_agricola_mun_2025.csv",
-    "data/PRECIPITACION_HORA.csv",
+    "data/raw/Cierre_agricola_mun_2021.csv",
+    "data/raw/Cierre_agricola_mun_2022.csv",
+    "data/raw/Cierre_agricola_mun_2023.csv",
+    "data/raw/Cierre_agricola_mun_2024.csv",
+    "data/raw/Cierre_agricola_mun_2025.csv",
+    "data/raw/PRECIPITACION_HORA.csv",
 ]
 
 
@@ -64,6 +68,6 @@ def test_notebooks_exist():
     assert not missing, f"Notebooks faltantes: {missing}"
 
 
-def test_raw_csvs_untouched_in_place():
+def test_raw_csvs_exist():
     missing = [c for c in RAW_CSVS if not (ROOT / c).is_file()]
     assert not missing, f"CSV originales no encontrados: {missing}"
