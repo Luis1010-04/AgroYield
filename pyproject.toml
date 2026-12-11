@@ -1,0 +1,19 @@
+[project]
+name = "agro-ml"
+version = "0.1.0"
+description = "Análisis de datos agrícolas y meteorológicos con Machine Learning"
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+exclude = [".venv", "openspec"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

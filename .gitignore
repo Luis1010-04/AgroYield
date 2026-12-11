@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+
+# Salidas (no datos originales)
+reports/figures/*
+reports/results/*
+models/*
+!reports/figures/.gitkeep
+!reports/results/.gitkeep
+!models/.gitkeep
+
+# Sistema
+Thumbs.db
+.DS_Store

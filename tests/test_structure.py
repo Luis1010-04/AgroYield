@@ -1,0 +1,69 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+REQUIRED_DIRS = [
+    "data",
+    "data/raw",
+    "data/interim",
+    "data/processed",
+    "notebooks",
+    "src",
+    "src/data",
+    "src/features",
+    "src/models",
+    "src/evaluation",
+    "tests",
+    "models",
+    "reports/figures",
+    "reports/results",
+    "configs",
+]
+
+REQUIRED_FILES = [
+    "pyproject.toml",
+    "requirements.txt",
+    "README.md",
+    "src/__init__.py",
+    "src/data/__init__.py",
+    "src/features/__init__.py",
+    "src/models/__init__.py",
+    "src/evaluation/__init__.py",
+]
+
+NOTEBOOKS = [
+    "notebooks/01_exploracion_inicial.ipynb",
+    "notebooks/02_calidad_y_limpieza.ipynb",
+    "notebooks/03_analisis_meteorologico.ipynb",
+    "notebooks/04_integracion_agricola_meteorologica.ipynb",
+    "notebooks/05_modelado.ipynb",
+]
+
+RAW_CSVS = [
+    "data/Cierre_agricola_mun_2021.csv",
+    "data/Cierre_agricola_mun_2022.csv",
+    "data/Cierre_agricola_mun_2023.csv",
+    "data/Cierre_agricola_mun_2024.csv",
+    "data/Cierre_agricola_mun_2025.csv",
+    "data/PRECIPITACION_HORA.csv",
+]
+
+
+def test_directories_exist():
+    missing = [d for d in REQUIRED_DIRS if not (ROOT / d).is_dir()]
+    assert not missing, f"Directorios faltantes: {missing}"
+
+
+def test_required_files_exist():
+    missing = [f for f in REQUIRED_FILES if not (ROOT / f).is_file()]
+    assert not missing, f"Archivos faltantes: {missing}"
+
+
+def test_notebooks_exist():
+    missing = [n for n in NOTEBOOKS if not (ROOT / n).is_file()]
+    assert not missing, f"Notebooks faltantes: {missing}"
+
+
+def test_raw_csvs_untouched_in_place():
+    missing = [c for c in RAW_CSVS if not (ROOT / c).is_file()]
+    assert not missing, f"CSV originales no encontrados: {missing}"
