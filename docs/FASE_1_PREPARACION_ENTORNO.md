@@ -1,5 +1,10 @@
 # Fase 1 — Preparación del entorno
 
+> **Numeración de fases.** Desde el 2026-12-14 se usa la del cronograma: 1 Datos y
+> base, 2 Modelos, 3 Integración y 4 Cierre. Este informe cubre solo la preparación
+> del entorno, que es una parte de la fase 1; no significa que toda la fase 1 esté
+> cerrada.
+
 Fecha de cierre: 2026-12-10. Estado: **completada, pendiente de revisión**.
 Los cambios del cierre están preparados en el índice de git, sin commit ni push.
 
@@ -62,6 +67,8 @@ instalación real.
 - Notebooks: `01_exploracion_inicial`, `02_calidad_y_limpieza`,
   `03_analisis_meteorologico`, `04_integracion_agricola_meteorologica` y
   `05_modelado`. Cada uno contiene solo la celda Markdown de propósito.
+  Desde el 2026-12-15 los tres últimos llevan los números 04, 05 y 06, porque el 03
+  es el notebook de modelos.
 
 ## E. Calidad
 
@@ -164,10 +171,10 @@ conservará las versiones anteriores hasta que se haga commit y push.
 - [x] Los CSV originales permanecen intactos.
 - [x] No se realizaron tareas de fases posteriores.
 
-## H. Próxima fase
+## H. Siguientes pasos de la fase 1
 
-Actividades recomendadas para la Fase 2. Ninguna se ha iniciado y ambas requieren
-autorización.
+Actividades recomendadas al cerrar este informe (2026-12-10). En ese momento ninguna
+se había iniciado y ambas requerían autorización.
 
 1. **Auditar los datos agrícolas:** tipos, nulos, duplicados, claves, unidades de
    medida y consistencia entre años. Puede empezar con los archivos actuales.

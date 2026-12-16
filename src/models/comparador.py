@@ -1,4 +1,4 @@
-"""Comparador de cultivos con promedios históricos (fase 2).
+"""Comparador de cultivos con promedios históricos (fase 1).
 
 Responde "¿qué cultivo me conviene considerar?" para un municipio, ciclo y modalidad.
 

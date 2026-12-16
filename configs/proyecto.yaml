@@ -21,7 +21,8 @@ precio_minimo_valido: 50
 # --- Comparador de cultivos ---
 
 # Año que se estima. Solo se usan los años anteriores a él. Se queda en 2025 mientras
-# ese año esté reservado como prueba; después de la fase 3 se podrá cambiar a 2026.
+# ese año esté reservado como prueba; después de la prueba final (fase 4) se podrá
+# cambiar a 2026.
 anio_a_estimar: 2025
 
 # Con menos años de registro, el cultivo se muestra aparte y no entra al ranking.
@@ -32,6 +33,32 @@ anios_para_precio: 3
 
 # Años cuyo archivo publicó solo una parte de los cultivos.
 anios_catalogo_reducido: [2021]
+
+# --- Tabla de modelado ---
+
+# Años objetivo de cada parte (regla 1 del documento de verdad). 2025 se abre una sola
+# vez, en la fase 4: hasta entonces el código borra sus medidas antes de calcular.
+division_temporal:
+  entrenamiento: [2022, 2023]
+  validacion: [2024]
+  prueba: [2025]
+
+# Cultivos del equipo. Son los que se reportan aparte, y los únicos perennes que
+# entran a la tabla de modelado (hoy, solo la alfalfa verde).
+cultivos_equipo: [Maíz grano, Alfalfa verde]
+
+# --- Modelos de rendimiento y precio ---
+
+# Estas reglas se fijaron el 14 de diciembre de 2026, antes de evaluar en 2024.
+modelos:
+  random_state: 42
+  # Un cultivo con menos filas de entrenamiento se agrupa en "otros".
+  minimo_filas_cultivo: 10
+  # En t/ha o pesos, el modelo es "claramente peor" si su MAE supera al de la mejor
+  # línea base en más de esta proporción. Solo aplica a maíz grano y alfalfa verde.
+  tolerancia_otra_escala: 0.05
+  # Con menos filas, el resultado de un grupo se marca como poco confiable.
+  pocas_filas: 100
 
 # Valle del Mezquital. PROVISIONAL: son los 22 municipios del DDR Mixquiahuala.
 # Para cambiar la región, agrega o quita líneas (clave del municipio: nombre).

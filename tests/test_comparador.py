@@ -11,24 +11,7 @@ from src.evaluation.evaluar_comparador import (
 )
 from src.features.historial import resumir_historial
 from src.models.comparador import SIN_DATO, comparar_cultivos, dar_formato
-from tests.ayudas import fila
-
-MEDIDAS = [
-    "Sembrada",
-    "Cosechada",
-    "Siniestrada",
-    "Volumenproduccion",
-    "Valorproduccion",
-    "Rendimiento",
-    "Preciomediorural",
-]
-
-
-def adulterar(limpio, anios):
-    """Cambia por completo las medidas de los años indicados."""
-    copia = limpio.copy()
-    copia.loc[copia["Anio"].isin(anios), MEDIDAS] = 999_999.0
-    return copia
+from tests.ayudas import adulterar, fila
 
 
 def historial(config, filas, anio_objetivo=2025):
