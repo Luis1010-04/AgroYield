@@ -112,7 +112,10 @@ def ranking(
         esquemas.Modalidad, Query(description="Riego y temporal nunca se mezclan.")
     ],
 ):
-    """Ordena por ingreso por hectárea, que **no es ganancia**: no incluye costos."""
+    """Ordena los cultivos de ciclo por ingreso por hectárea, que **no es ganancia**.
+
+    La alfalfa verde va aparte, en `perennes`: dura varios años y no compite con ellos.
+    """
     return servicio.rankear(datos, municipio, modalidad)
 
 

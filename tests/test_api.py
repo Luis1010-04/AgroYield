@@ -150,6 +150,7 @@ def test_ranking_ordena_por_ingreso_y_coincide_con_predict(cliente):
         "anio_estimado",
         "avisos",
         "cultivos",
+        "perennes",
     }
     cultivos = cuerpo["cultivos"]
     ingresos = [c["ingreso_por_ha"] for c in cultivos]
@@ -158,10 +159,35 @@ def test_ranking_ordena_por_ingreso_y_coincide_con_predict(cliente):
     for puesto in cultivos:
         assert set(puesto) == CAMPOS_PREDICT | {"posicion"}
         del puesto["posicion"]
-        pedido = {**lugar, "cultivo": puesto["cultivo"]}
-        if puesto["ciclo"] != "Perennes":
-            pedido["ciclo"] = puesto["ciclo"]
+        pedido = {**lugar, "cultivo": puesto["cultivo"], "ciclo": puesto["ciclo"]}
         assert cliente.post("/predict", json=pedido).json() == puesto
+
+
+def test_la_alfalfa_va_aparte_y_no_ocupa_un_lugar_del_ranking(cliente):
+    lugar = {"municipio": "Ixmiquilpan", "modalidad": "Riego"}
+    cuerpo = cliente.get("/ranking", params=lugar).json()
+    assert "Perennes" not in {c["ciclo"] for c in cuerpo["cultivos"]}
+    assert [c["cultivo"] for c in cuerpo["perennes"]] == ["Alfalfa verde"]
+
+    # Mismo resultado y mismos avisos que en /predict, sin posición.
+    alfalfa = cuerpo["perennes"][0]
+    assert set(alfalfa) == CAMPOS_PREDICT
+    assert any("perenne" in aviso for aviso in alfalfa["avisos"])
+    pedido = {**lugar, "cultivo": "Alfalfa verde"}
+    assert cliente.post("/predict", json=pedido).json() == alfalfa
+
+
+def test_ningun_municipio_mezcla_la_alfalfa_con_los_de_ciclo(datos):
+    con_alfalfa = 0
+    for municipio in datos.municipios:
+        for modalidad in ["Riego", "Temporal"]:
+            resultado = servicio.rankear(datos, municipio["clave"], modalidad)
+            de_ciclo = {c["cultivo"] for c in resultado["cultivos"]}
+            perennes = [c["cultivo"] for c in resultado["perennes"]]
+            assert "Alfalfa verde" not in de_ciclo
+            assert perennes in ([], ["Alfalfa verde"])
+            con_alfalfa += len(perennes)
+    assert con_alfalfa == 43  # los municipios con alfalfa verde, todos de riego
 
 
 def test_ranking_no_mezcla_riego_y_temporal(cliente):
@@ -378,11 +404,14 @@ def test_la_alfalfa_no_necesita_ciclo_y_avisa_que_es_perenne(config):
     assert any("ciclo no se usó" in aviso for aviso in con_ciclo["avisos"])
 
 
-def test_ranking_sin_cultivos_avisa(config):
-    datos = preparar_filas([fila(Anio=2024)], config)
-    resultado = servicio.rankear(datos, "Actopan", "Temporal")
-    assert resultado["cultivos"] == []
-    assert resultado["avisos"][0].startswith("Sin dato")
+def test_ranking_sin_cultivos_de_ciclo_avisa(config):
+    # Con riego solo hay alfalfa; de temporal no hay nada.
+    datos = preparar_filas([fila(Anio=2024, **ALFALFA)], config)
+    for modalidad, perennes in [("Riego", ["Alfalfa verde"]), ("Temporal", [])]:
+        resultado = servicio.rankear(datos, "Actopan", modalidad)
+        assert resultado["cultivos"] == []
+        assert [c["cultivo"] for c in resultado["perennes"]] == perennes
+        assert resultado["avisos"][0].startswith("Sin dato: no hay cultivos de ciclo")
 
 
 def test_ranking_deja_al_final_lo_que_no_tiene_ingreso(config):

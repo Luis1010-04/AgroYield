@@ -182,7 +182,7 @@ Swagger (esa página necesita internet). Para detenerla, `Ctrl+C`.
 | `GET /salud` | Confirma que responde y qué años usa |
 | `GET /cultivos`, `GET /municipios` | Catálogos con clave y nombre |
 | `POST /predict` | Estima un cultivo en un municipio y una modalidad |
-| `GET /ranking` | Ordena los cultivos de un municipio por ingreso por hectárea |
+| `GET /ranking` | Ordena los cultivos de ciclo de un municipio por ingreso por hectárea; la alfalfa verde va aparte |
 
 Estima 2025 con datos de 2021 a 2024: repite el último año con cosecha, tanto para el
 rendimiento como para el precio, y avisa si el dato es más viejo. No usa modelos entrenados

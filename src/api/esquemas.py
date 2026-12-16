@@ -147,8 +147,12 @@ class Ranking(BaseModel):
     anio_estimado: int = Field(examples=[2025])
     avisos: list[str] = Field(description="Avisos de todo el ranking.", examples=[[]])
     cultivos: list[Puesto] = Field(
-        description="De mayor a menor ingreso por hectárea. Un cultivo aparece una vez "
-        "por cada ciclo con datos."
+        description="Cultivos de ciclo, de mayor a menor ingreso por hectárea. Un "
+        "cultivo aparece una vez por cada ciclo con datos."
+    )
+    perennes: list[Prediccion] = Field(
+        description="La alfalfa verde, si el municipio la tiene. No compite con los "
+        "cultivos de ciclo, por eso no lleva posición."
     )
 
 

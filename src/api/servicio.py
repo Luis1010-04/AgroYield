@@ -150,15 +150,21 @@ def predecir(datos, municipio, cultivo, modalidad, ciclo=None):
 
 
 def rankear(datos, municipio, modalidad):
-    """Cultivos de un municipio y modalidad, de mayor a menor ingreso por hectárea."""
+    """Cultivos de ciclo, de mayor a menor ingreso por hectárea, y perennes aparte.
+
+    La alfalfa verde no compite: dura varios años y no se decide cada ciclo.
+    """
     lugar = buscar(datos.municipios, municipio, "el municipio")
     tabla = datos.estimaciones
     filas = tabla[
         (tabla["Idmunicipio"] == lugar["clave"]) & (tabla["modalidad"] == modalidad)
     ].sort_values(["ingreso", "cultivo", "ciclo"], ascending=[False, True, True])
 
+    de_ciclo = filas[~filas["es_perenne"]]
+    perennes = filas[filas["es_perenne"]]
+
     cultivos = []
-    for puesto, (_, fila) in enumerate(filas.iterrows(), start=1):
+    for puesto, (_, fila) in enumerate(de_ciclo.iterrows(), start=1):
         respuesta = responder(fila, datos)
         # Sin ingreso no hay con qué ordenar: queda al final y sin posición.
         con_ingreso = respuesta["ingreso_por_ha"] is not None
@@ -166,8 +172,8 @@ def rankear(datos, municipio, modalidad):
     avisos = []
     if not cultivos:
         avisos.append(
-            f"Sin dato: no hay cultivos de {modalidad} registrados en "
-            f"{lugar['nombre']} hasta {datos.ultimo_anio}"
+            f"Sin dato: no hay cultivos de ciclo registrados en {lugar['nombre']} "
+            f"({modalidad}) hasta {datos.ultimo_anio}"
         )
     return {
         "municipio": lugar["nombre"],
@@ -175,6 +181,7 @@ def rankear(datos, municipio, modalidad):
         "anio_estimado": datos.anio_estimado,
         "avisos": avisos,
         "cultivos": cultivos,
+        "perennes": [responder(fila, datos) for _, fila in perennes.iterrows()],
     }
 
 
