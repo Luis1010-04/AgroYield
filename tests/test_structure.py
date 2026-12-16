@@ -44,6 +44,8 @@ NOTEBOOKS = [
     "notebooks/04_analisis_meteorologico.ipynb",
     "notebooks/05_integracion_agricola_meteorologica.ipynb",
     "notebooks/06_modelado.ipynb",
+    "notebooks/07a_random_forest_rendimiento.ipynb",
+    "notebooks/07b_random_forest_perdida.ipynb",
 ]
 
 RAW_CSVS = [
