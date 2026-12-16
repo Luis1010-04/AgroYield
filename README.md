@@ -36,6 +36,7 @@ es horario ni histórico: contiene 8,160 registros de 133 estaciones, del
 - pandas, NumPy
 - Matplotlib, Seaborn
 - scikit-learn
+- FastAPI, Uvicorn
 - Jupyter / ipykernel
 - Pytest, Ruff
 
@@ -53,7 +54,8 @@ AgroYield/
 │   ├── data/           (carga, lectura, validación)
 │   ├── features/       (ingeniería de características)
 │   ├── models/         (definición y entrenamiento)
-│   └── evaluation/     (métricas y evaluación)
+│   ├── evaluation/     (métricas y evaluación)
+│   └── api/            (API v0: rutas, formato de las respuestas y lógica)
 ├── tests/              (pytest)
 ├── models/             (artefactos de modelos guardados)
 ├── reports/
@@ -165,6 +167,28 @@ objetivos 2022 y 2023, los evalúa en 2024 y guarda `metricas_modelos_2024.csv` 
 .\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
+### 9. Arrancar la API (v0)
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn src.api.main:app --reload
+```
+
+Necesita el paso 4: si falta `data/interim/cierre_hidalgo.csv`, no arranca y dice cómo
+crearlo. Con la API encendida, abre <http://127.0.0.1:8000/docs> para verla y probarla en
+Swagger (esa página necesita internet). Para detenerla, `Ctrl+C`.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /salud` | Confirma que responde y qué años usa |
+| `GET /cultivos`, `GET /municipios` | Catálogos con clave y nombre |
+| `POST /predict` | Estima un cultivo en un municipio y una modalidad |
+| `GET /ranking` | Ordena los cultivos de un municipio por ingreso por hectárea |
+
+Estima 2025 con datos de 2021 a 2024: repite el último año con cosecha, tanto para el
+rendimiento como para el precio, y avisa si el dato es más viejo. No usa modelos entrenados
+ni las medidas de 2025. Todavía no incluye el índice de viabilidad. El ingreso por hectárea
+**no es ganancia**, porque no incluye costos.
+
 ## Estado actual y fases pendientes
 
 Fases del cronograma: **1** Datos y base, **2** Modelos, **3** Integración, **4** Cierre.
@@ -183,6 +207,7 @@ Fases del cronograma: **1** Datos y base, **2** Modelos, **3** Integración, **4
   de rendimiento y precio (notebook 02c)
 - Modelos de rendimiento y precio comparados con las líneas base en 2024 (notebook
   `03_modelos_rendimiento_precio`); ninguno se aceptó
+- API v0 con la línea base "repetir el último año" (sin índice de viabilidad)
 
 **Pendiente:**
 1. Modelo de pérdida: falta decidir cómo validarlo
