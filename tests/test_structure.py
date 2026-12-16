@@ -26,6 +26,7 @@ REQUIRED_FILES = [
     "requirements.txt",
     "README.md",
     ".gitattributes",
+    "docs/DOCUMENTO_DE_VERDAD.md",
     "docs/FASE_1_PREPARACION_ENTORNO.md",
     "src/__init__.py",
     "src/data/__init__.py",
@@ -38,9 +39,11 @@ NOTEBOOKS = [
     "notebooks/01_exploracion_inicial.ipynb",
     "notebooks/02_calidad_y_limpieza.ipynb",
     "notebooks/02b_comparador_historico.ipynb",
-    "notebooks/03_analisis_meteorologico.ipynb",
-    "notebooks/04_integracion_agricola_meteorologica.ipynb",
-    "notebooks/05_modelado.ipynb",
+    "notebooks/02c_lineas_base.ipynb",
+    "notebooks/03_modelos_rendimiento_precio.ipynb",
+    "notebooks/04_analisis_meteorologico.ipynb",
+    "notebooks/05_integracion_agricola_meteorologica.ipynb",
+    "notebooks/06_modelado.ipynb",
 ]
 
 RAW_CSVS = [

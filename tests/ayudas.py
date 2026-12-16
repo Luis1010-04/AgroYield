@@ -1,5 +1,22 @@
 """Funciones de apoyo para las pruebas."""
 
+MEDIDAS = [
+    "Sembrada",
+    "Cosechada",
+    "Siniestrada",
+    "Volumenproduccion",
+    "Valorproduccion",
+    "Rendimiento",
+    "Preciomediorural",
+]
+
+
+def adulterar(limpio, anios):
+    """Cambia por completo las medidas de los años indicados."""
+    copia = limpio.copy()
+    copia.loc[copia["Anio"].isin(anios), MEDIDAS] = 999_999.0
+    return copia
+
 
 def fila(**cambios):
     """Crea una fila de ejemplo; cada prueba cambia solo lo que le interesa."""

@@ -4,7 +4,9 @@ Proyecto de Machine Learning para comparar cultivos en Hidalgo. El usuario elige
 municipio, ciclo y modalidad, y el sistema muestra para cada cultivo su rendimiento
 esperado, su riesgo histórico, su valor estimado por hectárea y cuántos años de
 historial lo respaldan. Es apoyo para decidir, no una orden de qué sembrar.
-**Estado actual: comparador con promedios históricos; todavía no hay modelos.**
+**Estado actual: fase 2 (Modelos). Ridge, Lasso y Random Forest no superaron a las líneas
+base en 2024 y no se acepta ninguno. La línea base del sistema, para rendimiento y para
+precio, es repetir el último año. Falta el modelo de pérdida.**
 
 ## Fuentes de datos
 
@@ -46,7 +48,7 @@ AgroYield/
 │   ├── raw/            (CSV originales; no modificar)
 │   ├── interim/        (datos en proceso)
 │   └── processed/      (datos listos para modelado)
-├── notebooks/          (01, 02, 02b, 03–05)
+├── notebooks/          (01, 02, 02b, 02c y 03; 04–06 son plantillas)
 ├── src/
 │   ├── data/           (carga, lectura, validación)
 │   ├── features/       (ingeniería de características)
@@ -119,7 +121,8 @@ Los notebooks usan el kernel **`Python (agro-ml)`**.
 .\.venv\Scripts\python.exe -m src.data.limpieza
 ```
 
-Crea `data/interim/cierre_hidalgo.csv`. Los notebooks 01 y 02 explican cada decisión.
+Crea `data/interim/cierre_hidalgo.csv`, que usan los pasos siguientes. Los notebooks 01 y
+02 explican cada decisión con datos de 2021 a 2024: no abren 2025 ni guardan este archivo.
 
 ### 5. Comparar cultivos
 
@@ -131,7 +134,30 @@ Muestra el ranking, los cultivos con poco historial y los perennes. Solo usa añ
 anteriores al que se estima (`anio_a_estimar` en `configs/proyecto.yaml`). El cálculo
 y su evaluación con 2024 están en el notebook 02b.
 
-### 6. Ejecutar las pruebas y el control de calidad
+### 6. Crear la tabla de modelado y medir las líneas base
+
+```powershell
+.\.venv\Scripts\python.exe -m src.features.tabla_modelado
+.\.venv\Scripts\python.exe -m src.evaluation.lineas_base
+```
+
+Necesitan el paso 4. El primero crea `data/processed/tabla_modelado.csv` (objetivos 2022
+a 2024) y `data/processed/prueba_2025_sin_resultados.csv`; el segundo guarda las métricas
+en `reports/results/lineas_base.csv`. Ninguno usa las medidas de 2025: el código las vacía
+antes de calcular. La explicación está en el notebook 02c, que corre por su cuenta.
+
+### 7. Comparar los modelos con las líneas base
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluation.evaluar_modelos
+```
+
+Necesita el paso 4 y tarda cerca de un minuto. Ajusta Ridge, Lasso y Random Forest con los
+objetivos 2022 y 2023, los evalúa en 2024 y guarda `metricas_modelos_2024.csv` y
+`veredictos_modelos_2024.csv` en `reports/results/`. La explicación está en el notebook
+`03_modelos_rendimiento_precio`.
+
+### 8. Ejecutar las pruebas y el control de calidad
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
@@ -141,20 +167,26 @@ y su evaluación con 2024 están en el notebook 02b.
 
 ## Estado actual y fases pendientes
 
+Fases del cronograma: **1** Datos y base, **2** Modelos, **3** Integración, **4** Cierre.
+
 **Completado:**
 - Estructura de directorios
 - Entorno virtual con dependencias instaladas
-- Notebooks 03–05 (plantillas con descripción)
+- Notebooks 04–06 (plantillas con descripción)
 - Configuración de Ruff y Pytest + prueba de estructura
 - Kernel de Jupyter registrado
 - CSV originales en `data/raw/`, con huellas SHA-256 registradas
-- Informe de la Fase 1 en `docs/FASE_1_PREPARACION_ENTORNO.md`
+- Informe de la preparación del entorno (fase 1) en `docs/FASE_1_PREPARACION_ENTORNO.md`
 - Exploración y limpieza de los datos agrícolas (notebooks 01 y 02)
 - Comparador de cultivos con promedios históricos, evaluado con 2024 (notebook 02b)
+- Tabla de modelado, división temporal, pruebas contra fuga de información y líneas base
+  de rendimiento y precio (notebook 02c)
+- Modelos de rendimiento y precio comparados con las líneas base en 2024 (notebook
+  `03_modelos_rendimiento_precio`); ninguno se aceptó
 
 **Pendiente:**
-1. Modelo de rendimiento (notebook 05)
-2. Agrupamiento de municipios
+1. Modelo de pérdida: falta decidir cómo validarlo
+2. Índice de viabilidad
 3. Lluvia histórica de otra fuente, comparando con y sin lluvia
 
 ## Limitaciones conocidas
