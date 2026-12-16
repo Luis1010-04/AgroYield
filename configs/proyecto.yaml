@@ -60,6 +60,26 @@ modelos:
   # Con menos filas, el resultado de un grupo se marca como poco confiable.
   pocas_filas: 100
 
+# --- Experimentos con Random Forest (notebooks 07a y 07b) ---
+
+# Son explicativos: no cambian el sistema, el criterio de aceptación ni la línea base.
+experimentos:
+  arboles: 100
+  perdida:
+    cultivo: Maíz grano
+    modalidad: Temporal
+    # Hay pérdida si lo siniestrado es al menos esta proporción de lo sembrado.
+    umbral: 0.20
+    # La frecuencia histórica avisa si hubo pérdida en al menos esta proporción de los
+    # años anteriores.
+    frecuencia_para_avisar: 0.5
+    # PROVISIONAL: falta que el equipo decida cómo validar (contradicción 1 del documento
+    # de verdad). 2024 no tiene pérdidas, así que solo sirve para contar falsas alarmas.
+    esquema:
+      entrenamiento: [2022]
+      validacion: [2023]
+      falsas_alarmas: [2024]
+
 # Valle del Mezquital. PROVISIONAL: son los 22 municipios del DDR Mixquiahuala.
 # Para cambiar la región, agrega o quita líneas (clave del municipio: nombre).
 valle_mezquital:

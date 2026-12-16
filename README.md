@@ -48,7 +48,7 @@ AgroYield/
 │   ├── raw/            (CSV originales; no modificar)
 │   ├── interim/        (datos en proceso)
 │   └── processed/      (datos listos para modelado)
-├── notebooks/          (01, 02, 02b, 02c y 03; 04–06 son plantillas)
+├── notebooks/          (01, 02, 02b, 02c, 03, 07a y 07b; 04–06 son plantillas)
 ├── src/
 │   ├── data/           (carga, lectura, validación)
 │   ├── features/       (ingeniería de características)
@@ -156,6 +156,13 @@ Necesita el paso 4 y tarda cerca de un minuto. Ajusta Ridge, Lasso y Random Fore
 objetivos 2022 y 2023, los evalúa en 2024 y guarda `metricas_modelos_2024.csv` y
 `veredictos_modelos_2024.csv` en `reports/results/`. La explicación está en el notebook
 `03_modelos_rendimiento_precio`.
+
+**Experimentos con Random Forest.** Los notebooks `07a_random_forest_rendimiento` y
+`07b_random_forest_perdida` explican el método paso a paso y corren por su cuenta. Son
+exploratorios: no cambian el sistema ni el criterio de aceptación, y el esquema de años
+del 07b es provisional. En 2024 el primero no superó a las líneas base; en 2023 el segundo
+encontró menos pérdidas que la frecuencia histórica. La tabla del 07b se guarda en
+`data/processed/tabla_perdida.csv` con `python -m src.features.tabla_perdida`.
 
 ### 8. Ejecutar las pruebas y el control de calidad
 
