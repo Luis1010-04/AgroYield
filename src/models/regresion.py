@@ -6,6 +6,9 @@ solo modelo por medida y la modalidad como variable.
 Los hiperparámetros se eligen solo con datos de entrenamiento: se ajusta con el objetivo
 2022 y se mide en 2023. Es la única partición que no entrena con el futuro. Después se
 vuelve a ajustar con los dos años.
+
+Las variables numéricas son `VARIABLES`, sin `anios_historial`. Para repetir la fase 2,
+que sí la usó, se pasa `variables=VARIABLES_FASE_2`.
 """
 
 import numpy as np
@@ -27,7 +30,7 @@ COLUMNAS_X = [*VARIABLES, *CATEGORICAS]
 LOGARITMO = FunctionTransformer(np.log1p, feature_names_out="one-to-one")
 
 
-def crear_preprocesador(config, lineal):
+def crear_preprocesador(config, lineal, variables=VARIABLES):
     """Prepara cada tipo de columna. Las que no se nombran aquí no llegan al modelo."""
     pasos = [("imputador", SimpleImputer(strategy="median"))]
     if lineal:
@@ -42,7 +45,7 @@ def crear_preprocesador(config, lineal):
     otras = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
     return ColumnTransformer(
         [
-            ("numericas", Pipeline(pasos), VARIABLES),
+            ("numericas", Pipeline(pasos), list(variables)),
             ("cultivo", cultivo, ["cultivo"]),
             ("otras", otras, ["modalidad", "ciclo"]),
         ],
@@ -50,14 +53,14 @@ def crear_preprocesador(config, lineal):
     )
 
 
-def crear_candidatos(config):
+def crear_candidatos(config, variables=VARIABLES):
     """Cada candidato: su Pipeline y los hiperparámetros que se prueban."""
     semilla = config["modelos"]["random_state"]
 
     def armar(modelo, lineal):
         return Pipeline(
             [
-                ("preprocesador", crear_preprocesador(config, lineal)),
+                ("preprocesador", crear_preprocesador(config, lineal, variables)),
                 ("modelo", modelo),
             ]
         )
@@ -99,7 +102,7 @@ def particion_interna(entrenamiento):
     return [(np.flatnonzero(anios < ultimo), np.flatnonzero(anios == ultimo))]
 
 
-def ajustar(nombre, entrenamiento, medida, config):
+def ajustar(nombre, entrenamiento, medida, config, variables=VARIABLES):
     """Elige hiperparámetros con la partición interna y ajusta con todo el entrenamiento."""
     ajenos = set(entrenamiento["anio_objetivo"]) - set(
         config["division_temporal"]["entrenamiento"]
@@ -108,19 +111,24 @@ def ajustar(nombre, entrenamiento, medida, config):
         raise ValueError(f"{sorted(ajenos)} no son años de entrenamiento")
 
     datos = entrenamiento.dropna(subset=[f"objetivo_{medida}"])
-    modelo, opciones = crear_candidatos(config)[nombre]
+    modelo, opciones = crear_candidatos(config, variables)[nombre]
     busqueda = GridSearchCV(
         modelo,
         opciones,
         cv=particion_interna(datos),
         scoring="neg_mean_absolute_error",
     )
-    return busqueda.fit(datos[COLUMNAS_X], datos[f"objetivo_{medida}"])
+    columnas = [*variables, *CATEGORICAS]
+    return busqueda.fit(datos[columnas], datos[f"objetivo_{medida}"])
 
 
 def estimar(busqueda, tabla, medida):
-    """Estimación en t/ha o pesos: valor del año anterior x exp(cambio estimado)."""
-    return tabla[f"{medida}_anterior"] * np.exp(busqueda.predict(tabla[COLUMNAS_X]))
+    """Estimación en t/ha o pesos: valor del año anterior x exp(cambio estimado).
+
+    Usa las mismas columnas con que se ajustó el modelo.
+    """
+    columnas = list(busqueda.feature_names_in_)
+    return tabla[f"{medida}_anterior"] * np.exp(busqueda.predict(tabla[columnas]))
 
 
 def resumir_pesos(busqueda):
@@ -136,8 +144,10 @@ def resumir_pesos(busqueda):
     else:
         valores = modelo.feature_importances_
 
+    numericas = set(busqueda.feature_names_in_) - set(CATEGORICAS)
+
     def variable_original(columna):
-        if columna in VARIABLES:
+        if columna in numericas:
             return columna
         return next(c for c in CATEGORICAS if columna.startswith(f"{c}_"))
 

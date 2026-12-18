@@ -26,7 +26,7 @@ from src.features.tabla_modelado import (
 # Las de la tabla de modelado, menos los años de historial: el equipo los retiró de
 # cualquier modelo nuevo.
 VARIABLES_PERDIDA = [
-    *[variable for variable in VARIABLES if variable != "anios_historial"],
+    *VARIABLES,
     "proporcion_siniestrada_anterior",
     "frecuencia_perdida",
 ]

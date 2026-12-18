@@ -14,7 +14,12 @@ from src.evaluation.evaluar_modelos import (
     evaluar_modelos,
     juzgar,
 )
-from src.features.tabla_modelado import VARIABLES, construir_tabla, dividir_por_anio
+from src.features.tabla_modelado import (
+    VARIABLES,
+    VARIABLES_FASE_2,
+    construir_tabla,
+    dividir_por_anio,
+)
 from src.models.regresion import (
     CATEGORICAS,
     COLUMNAS_X,
@@ -55,6 +60,7 @@ def hiperparametros(busqueda):
 def test_el_modelo_solo_recibe_las_variables_aprobadas(busquedas):
     assert COLUMNAS_X == [*VARIABLES, *CATEGORICAS]
     assert CATEGORICAS == ["cultivo", "modalidad", "ciclo"]
+    assert "anios_historial" not in COLUMNAS_X
     for busqueda in busquedas.values():
         usadas = busqueda.best_estimator_["preprocesador"].get_feature_names_out()
         for nombre in usadas:
@@ -183,6 +189,23 @@ def test_estimar_devuelve_la_unidad_original(partes, busquedas):
 
 def test_los_candidatos_son_los_del_documento(config):
     assert list(crear_candidatos(config)) == MODELOS
+
+
+def test_sin_indicarlo_los_candidatos_no_usan_anios_historial(config):
+    for modelo, _ in crear_candidatos(config).values():
+        [(_, _, numericas), *_] = modelo["preprocesador"].transformers
+        assert numericas == VARIABLES
+
+
+def test_la_fase_2_se_repite_con_sus_variables(partes, config):
+    """Los notebooks 03 y 07a entrenan con la lista congelada, con anios_historial."""
+    entrenamiento, validacion = partes["entrenamiento"], partes["validacion"]
+    busqueda = ajustar(
+        "Ridge", entrenamiento, "rendimiento", config, variables=VARIABLES_FASE_2
+    )
+    assert list(busqueda.feature_names_in_) == [*VARIABLES_FASE_2, *CATEGORICAS]
+    assert set(resumir_pesos(busqueda).index) == {*VARIABLES_FASE_2, *CATEGORICAS}
+    assert np.isfinite(estimar(busqueda, validacion, "rendimiento")).all()
 
 
 def test_los_pesos_se_agrupan_por_variable_original(busquedas):

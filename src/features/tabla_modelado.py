@@ -36,13 +36,18 @@ DEL_ANIO_ANTERIOR = {
     "Valorproduccion": "valor_anterior",
 }
 
-# Variables calculadas con el pasado. El cultivo y la modalidad van en IDENTIFICACION.
+# Variables calculadas con el pasado, para los modelos nuevos. El cultivo y la modalidad
+# van en IDENTIFICACION. Sin `anios_historial`: el equipo la retiró el 15 de diciembre.
 VARIABLES = [
     *DEL_ANIO_ANTERIOR.values(),
     "rendimiento_promedio",
     "precio_mediana",
-    "anios_historial",
 ]
+
+# Lista congelada con la que se evaluó la fase 2, en el mismo orden. Incluye
+# `anios_historial`. Solo sirve para repetir los resultados ya reportados (notebooks 03 y
+# 07a, y `python -m src.evaluation.evaluar_modelos`), que el equipo decidió no rehacer.
+VARIABLES_FASE_2 = [*VARIABLES, "anios_historial"]
 
 IDENTIFICACION = {
     "Nommunicipio": "municipio",
@@ -62,7 +67,8 @@ COLUMNAS = [
     "anio_objetivo",
     *COMBINACION,
     *IDENTIFICACION.values(),
-    *VARIABLES,
+    # anios_historial se queda en la tabla: filtra las filas sin historial.
+    *VARIABLES_FASE_2,
     *REALES.values(),
     *OBJETIVOS,
 ]

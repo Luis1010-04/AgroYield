@@ -11,7 +11,12 @@ from src.evaluation.evaluar_perdida import (
     evaluar_avisos,
     medir_avisos,
 )
-from src.features.tabla_modelado import construir_tabla, dividir_por_anio
+from src.features.tabla_modelado import (
+    VARIABLES,
+    VARIABLES_FASE_2,
+    construir_tabla,
+    dividir_por_anio,
+)
 from src.features.tabla_perdida import (
     VARIABLES_PERDIDA,
     construir_tabla_perdida,
@@ -21,10 +26,12 @@ from src.models.bosque import (
     COLUMNAS_PERDIDA_X,
     ajustar_bosque_perdida,
     ajustar_bosque_rendimiento,
+    armar_regresor,
     comparar_arbol_y_bosque,
+    crear_bosque,
     resumir_importancias_perdida,
 )
-from src.models.regresion import COLUMNAS_X, estimar, resumir_pesos
+from src.models.regresion import CATEGORICAS, estimar, resumir_pesos
 from tests.ayudas import adulterar
 
 
@@ -35,7 +42,10 @@ def partes(limpio, config):
 
 @pytest.fixture(scope="module")
 def bosque(partes, config):
-    return ajustar_bosque_rendimiento(partes["entrenamiento"], config)
+    """El bosque del 07a, que repite la fase 2 con sus variables congeladas."""
+    return ajustar_bosque_rendimiento(
+        partes["entrenamiento"], config, variables=VARIABLES_FASE_2
+    )
 
 
 @pytest.fixture(scope="module")
@@ -63,9 +73,15 @@ def test_la_rejilla_del_rendimiento_es_la_pedida(bosque):
 
 
 def test_usa_las_mismas_variables_que_la_fase_2(bosque):
-    assert "anios_historial" in COLUMNAS_X
-    assert list(bosque.feature_names_in_) == COLUMNAS_X
-    assert set(resumir_pesos(bosque).index) == set(COLUMNAS_X)
+    columnas = [*VARIABLES_FASE_2, *CATEGORICAS]
+    assert list(bosque.feature_names_in_) == columnas
+    assert set(resumir_pesos(bosque).index) == set(columnas)
+
+
+def test_sin_indicarlo_el_bosque_no_usa_anios_historial(config):
+    preprocesador = armar_regresor(crear_bosque(config), config)["preprocesador"]
+    [(_, _, numericas), *_] = preprocesador.transformers
+    assert numericas == VARIABLES
 
 
 def test_los_hiperparametros_se_eligen_con_2022_y_2023(bosque, partes):
@@ -78,7 +94,9 @@ def test_los_hiperparametros_se_eligen_con_2022_y_2023(bosque, partes):
 def test_alterar_2024_y_2025_no_cambia_el_bosque(limpio, config, partes, bosque):
     tabla = construir_tabla(adulterar(limpio, [2024, 2025]), config)
     alteradas = dividir_por_anio(tabla, config)
-    otro = ajustar_bosque_rendimiento(alteradas["entrenamiento"], config)
+    otro = ajustar_bosque_rendimiento(
+        alteradas["entrenamiento"], config, variables=VARIABLES_FASE_2
+    )
     assert otro.best_params_ == bosque.best_params_
     np.testing.assert_array_equal(
         estimar(bosque, partes["validacion"], "rendimiento"),

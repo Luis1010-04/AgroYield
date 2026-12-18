@@ -1,7 +1,8 @@
 """Random Forest al estilo del curso: rendimiento (07a) y pérdida (07b).
 
 Son experimentos explicativos. Los modelos de la fase 2 están en `regresion.py` y no
-cambian; de ahí se reutilizan las variables, el preprocesador y la partición interna.
+cambian; de ahí se reutilizan el preprocesador y la partición interna. Las variables del
+rendimiento son `VARIABLES`; el 07a, que repite la fase 2, pasa `VARIABLES_FASE_2`.
 """
 
 import pandas as pd
@@ -14,8 +15,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeRegressor
 
+from src.features.tabla_modelado import VARIABLES
 from src.features.tabla_perdida import VARIABLES_PERDIDA
-from src.models.regresion import COLUMNAS_X, crear_preprocesador, particion_interna
+from src.models.regresion import CATEGORICAS, crear_preprocesador, particion_interna
 
 OBJETIVO = "objetivo_rendimiento"
 COLUMNAS_PERDIDA_X = [*VARIABLES_PERDIDA, "ciclo"]
@@ -41,11 +43,11 @@ def exigir_anios(tabla, permitidos):
 # --- A. Rendimiento: predecir un número ---
 
 
-def armar_regresor(modelo, config):
+def armar_regresor(modelo, config, variables=VARIABLES):
     """El mismo preprocesador que usó Random Forest en la fase 2, con otro modelo."""
     return Pipeline(
         [
-            ("preprocesador", crear_preprocesador(config, lineal=False)),
+            ("preprocesador", crear_preprocesador(config, False, variables)),
             ("modelo", modelo),
         ]
     )
@@ -59,13 +61,14 @@ def crear_bosque(config):
     )
 
 
-def comparar_arbol_y_bosque(entrenamiento, config):
+def comparar_arbol_y_bosque(entrenamiento, config, variables=VARIABLES):
     """Error de un árbol y de un bosque, sin limitar, donde aprenden y donde no.
 
     Se ajustan con el objetivo 2022 y se miden en 2022 y en 2023. Es una comparación
     didáctica: 2024 no se toca, y el árbol no es candidato.
     """
     exigir_anios(entrenamiento, config["division_temporal"]["entrenamiento"])
+    columnas = [*variables, *CATEGORICAS]
     [(antes, despues)] = particion_interna(entrenamiento)
     partes = {
         "al ajustar (2022)": entrenamiento.iloc[antes],
@@ -78,8 +81,8 @@ def comparar_arbol_y_bosque(entrenamiento, config):
     filas = {}
     for nombre, modelo in modelos.items():
         de_ajuste = partes["al ajustar (2022)"]
-        ajustado = armar_regresor(modelo, config).fit(
-            de_ajuste[COLUMNAS_X], de_ajuste[OBJETIVO]
+        ajustado = armar_regresor(modelo, config, variables).fit(
+            de_ajuste[columnas], de_ajuste[OBJETIVO]
         )
         filas[nombre] = {}
         for metrica, calcular in {
@@ -88,21 +91,22 @@ def comparar_arbol_y_bosque(entrenamiento, config):
         }.items():
             for parte, datos in partes.items():
                 filas[nombre][f"{metrica} {parte}"] = calcular(
-                    datos[OBJETIVO], ajustado.predict(datos[COLUMNAS_X])
+                    datos[OBJETIVO], ajustado.predict(datos[columnas])
                 )
     return pd.DataFrame(filas).T
 
 
-def ajustar_bosque_rendimiento(entrenamiento, config):
+def ajustar_bosque_rendimiento(entrenamiento, config, variables=VARIABLES):
     """Elige hiperparámetros (ajusta con 2022, mide en 2023) y ajusta con los dos años."""
     exigir_anios(entrenamiento, config["division_temporal"]["entrenamiento"])
     busqueda = GridSearchCV(
-        armar_regresor(crear_bosque(config), config),
+        armar_regresor(crear_bosque(config), config, variables),
         REJILLA_RENDIMIENTO,
         cv=particion_interna(entrenamiento),
         scoring="neg_mean_absolute_error",  # la métrica principal del proyecto
     )
-    return busqueda.fit(entrenamiento[COLUMNAS_X], entrenamiento[OBJETIVO])
+    columnas = [*variables, *CATEGORICAS]
+    return busqueda.fit(entrenamiento[columnas], entrenamiento[OBJETIVO])
 
 
 # --- B. Pérdida: clasificar ---

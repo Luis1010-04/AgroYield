@@ -67,7 +67,7 @@ AgroYield/
 ├── .venv/              (no se versiona)
 ├── .gitattributes      (protege los CSV originales)
 ├── pyproject.toml      (configuración de Ruff y Pytest)
-├── requirements.txt    (versiones instaladas)
+├── requirements.txt    (versiones fijas de todo lo instalado)
 └── README.md
 ```
 
@@ -106,6 +106,9 @@ puede permitir solo en la sesión actual con
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+`requirements.txt` fija la versión de todo lo que se instala. `httpx2`, `httpcore2` y
+`truststore` solo los usan las pruebas de la API; `opentelemetry-api` la exige FastAPI.
+
 ### 3. Ejecutar Jupyter
 
 Registrar el kernel (una sola vez por equipo) y abrir Jupyter:
@@ -132,9 +135,11 @@ Crea `data/interim/cierre_hidalgo.csv`, que usan los pasos siguientes. Los noteb
 .\.venv\Scripts\python.exe -m src.models.comparador "Ixmiquilpan" "Otoño-Invierno" "Riego"
 ```
 
-Muestra el ranking, los cultivos con poco historial y los perennes. Solo usa años
-anteriores al que se estima (`anio_a_estimar` en `configs/proyecto.yaml`). El cálculo
-y su evaluación con 2024 están en el notebook 02b.
+Muestra el ranking, los cultivos con poco historial y los perennes. Estima con la línea
+base del sistema, "repetir el último año", con la misma función que la API v0; si el
+último año no tiene dato, la tabla dice de qué año sale. Solo usa años anteriores al que
+se estima (`anio_a_estimar` en `configs/proyecto.yaml`). El notebook 02b explica la
+primera versión, que usaba promedios, y su evaluación con 2024.
 
 ### 6. Crear la tabla de modelado y medir las líneas base
 
@@ -237,8 +242,9 @@ Fases del cronograma: **1** Datos y base, **2** Modelos, **3** Integración, **4
   cultivo falte en 2021 no significa que no se sembrara.
 - No hay datos de costos: el valor por hectárea **no es ganancia**.
 - Los precios son pesos de cada año, sin ajustar por inflación.
-- El comparador **no supera a repetir el último año** (aciertan el primer cultivo en 42 y
-  43 de 47 grupos en 2024), y se evaluó con un solo año.
+- Con promedios, el comparador **no superaba a repetir el último año** (aciertan el primer
+  cultivo en 42 y 43 de 47 grupos en 2024, evaluado con un solo año). Por eso ahora
+  repite el último año, la línea base del sistema.
 - Uno de cada cuatro rendimientos de 2021–2023 es idéntico al de otro municipio, así
   que algunos valores podrían asignarse por zona y no medirse en cada municipio.
 - La definición del Valle del Mezquital es **provisional** (DDR Mixquiahuala).

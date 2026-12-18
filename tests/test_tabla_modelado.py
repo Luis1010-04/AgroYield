@@ -14,6 +14,7 @@ from src.features.historial import COMBINACION
 from src.features.tabla_modelado import (
     COLUMNAS,
     VARIABLES,
+    VARIABLES_FASE_2,
     construir_tabla,
     contar_filas,
     dividir_por_anio,
@@ -57,7 +58,8 @@ def test_ninguna_variable_sale_del_anio_objetivo_ni_de_uno_posterior(
     original = preparar_candidatas(limpio, config)
     alterada = preparar_candidatas(adulterar(limpio, futuro), config)
 
-    columnas = [*CLAVE_TABLA, *VARIABLES]
+    # Incluye anios_historial: la siguen usando los notebooks 03 y 07a.
+    columnas = [*CLAVE_TABLA, *VARIABLES_FASE_2]
     hasta_objetivo = original["anio_objetivo"] <= anio
     pd.testing.assert_frame_equal(
         original.loc[hasta_objetivo, columnas], alterada.loc[hasta_objetivo, columnas]
@@ -70,9 +72,30 @@ def test_el_anio_anterior_si_cambia_las_variables(limpio, config):
     alterada = preparar_candidatas(adulterar(limpio, [2023]), config)
     de_2024 = original["anio_objetivo"] == 2024
     for variable in VARIABLES:
-        if variable != "anios_historial":  # cuenta registros, no usa medidas
-            antes, despues = original.loc[de_2024, variable], alterada.loc[de_2024]
-            assert not antes.equals(despues[variable]), variable
+        antes, despues = original.loc[de_2024, variable], alterada.loc[de_2024]
+        assert not antes.equals(despues[variable]), variable
+
+
+def test_anios_historial_ya_no_es_variable_de_modelo():
+    """El equipo la retiró el 15 de diciembre. Sigue en la tabla, para filtrar filas."""
+    assert "anios_historial" not in VARIABLES
+    assert "anios_historial" in COLUMNAS
+
+
+def test_las_variables_de_la_fase_2_quedan_congeladas():
+    """Los notebooks 03 y 07a repiten la fase 2 con esta lista, en este orden."""
+    assert VARIABLES_FASE_2 == [
+        "rendimiento_anterior",
+        "precio_anterior",
+        "sembrada_anterior",
+        "cosechada_anterior",
+        "siniestrada_anterior",
+        "volumen_anterior",
+        "valor_anterior",
+        "rendimiento_promedio",
+        "precio_mediana",
+        "anios_historial",
+    ]
 
 
 def test_la_tabla_no_trae_medidas_del_mismo_anio(tabla):

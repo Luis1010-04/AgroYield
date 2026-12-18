@@ -16,7 +16,12 @@ from src.evaluation.lineas_base import (
     elegir_grupos,
     evaluar_lineas_base,
 )
-from src.features.tabla_modelado import construir_tabla, dividir_por_anio
+from src.features.tabla_modelado import (
+    VARIABLES,
+    VARIABLES_FASE_2,
+    construir_tabla,
+    dividir_por_anio,
+)
 from src.models.regresion import ajustar, crear_candidatos, estimar
 
 # t/ha y pesos solo se reportan, y solo cuentan, en los cultivos del equipo.
@@ -33,11 +38,11 @@ GRUPOS_JUZGADOS = [
 ]
 
 
-def ajustar_todos(entrenamiento, config):
+def ajustar_todos(entrenamiento, config, variables=VARIABLES):
     """Ajusta los tres candidatos para cada medida: {medida: {nombre: modelo}}."""
     return {
         medida: {
-            nombre: ajustar(nombre, entrenamiento, medida, config)
+            nombre: ajustar(nombre, entrenamiento, medida, config, variables)
             for nombre in crear_candidatos(config)
         }
         for medida in LINEAS_BASE
@@ -163,7 +168,9 @@ def main():
     config = leer_config()
     limpio = pd.read_csv(CARPETA_INTERMEDIOS / "cierre_hidalgo.csv")
     partes = dividir_por_anio(construir_tabla(limpio, config), config)
-    modelos = ajustar_todos(partes["entrenamiento"], config)
+    # Repite la comparación ya reportada, con las variables de la fase 2. El equipo
+    # decidió no volver a correrla en 2024 por haber retirado anios_historial.
+    modelos = ajustar_todos(partes["entrenamiento"], config, VARIABLES_FASE_2)
     metricas = evaluar_modelos(partes["validacion"], modelos, config)
     veredictos = juzgar(metricas, elegir_candidato(metricas), config)
     veredictos = agregar_intervalos(veredictos, partes["validacion"], modelos, config)
