@@ -20,7 +20,7 @@ AgroYield AI responde, para un municipio de Hidalgo, qué cultivo conviene consi
 
 | Entra en el proyecto | No entra, salvo aprobación del equipo |
 | --- | --- |
-| Cultivos: maíz grano y alfalfa (alfalfa verde es perenne y solo de riego) | Otros cultivos |
+| Cultivos: se entrena con los cultivos anuales en tonelada más alfalfa verde; maíz grano y alfalfa verde son los cultivos del equipo, donde se juzga la aceptación (la alfalfa verde es perenne y solo de riego) | Otros cultivos |
 | Entrenar con Hidalgo; reportar aparte el Valle del Mezquital (lista provisional: los 22 municipios del distrito Mixquiahuala) | Otros estados, salvo como experimento aprobado |
 | Riego y temporal, siempre por separado | Mezclar modalidades en un solo promedio |
 | Tres modelos: rendimiento, precio y pérdida, cada uno contra su línea base | Predicción por parcela |
@@ -83,7 +83,7 @@ Un modelo se acepta solo si supera a su línea base en validación (2024). Si no
 | Objetivo | log(rendimiento / rendimiento del año anterior) | log(precio / precio del año anterior) | Superficie siniestrada de al menos 20 % de la sembrada |
 | Alcance | Cultivos anuales en tonelada, más alfalfa verde | Mismo alcance | Solo maíz de temporal |
 | Línea base 1 | Repetir el último año | Repetir el último año | Frecuencia histórica de pérdida |
-| Línea base 2 | Promedio histórico | Mediana de los últimos 3 años | Predecir siempre la clase más frecuente |
+| Línea base 2 | Promedio histórico | Mediana de los últimos 3 precios disponibles | Predecir siempre la clase más frecuente |
 | Modelos a comparar | Ridge, Lasso, Random Forest | Ridge, Lasso, Random Forest | Regresión logística y Random Forest, con `class_weight="balanced"` |
 | Métricas | MAE y RMSE, en total y por cultivo | MAE y RMSE, en total y por cultivo | Recall, precisión, F1 y matriz de confusión |
 | Se acepta si | MAE en log menor que el de las dos líneas base, y no más de 5 % peor en t/ha que la mejor línea base de esa escala (solo maíz grano y alfalfa verde). Se evalúa por grupo | Igual | Recall de la clase "pérdida" mayor que el de la línea base, sin precisión cercana a cero |
@@ -107,7 +107,7 @@ La viabilidad es un índice de 0 a 100 por cultivo, modalidad y municipio. Es un
 | Estabilidad | Variabilidad del rendimiento entre años | Historial |
 | Historial | Años de registro que respaldan el cálculo | Conteo de años |
 
-- Los pesos son configurables en `configs/proyecto.yaml` y se publican con el resultado.
+- Los pesos se fijarán en `configs/proyecto.yaml` cuando el equipo confirme el índice (T-13) y se publicarán con el resultado. Hoy no existen en ese archivo.
 - Sin datos de costos, el ingreso por hectárea no es ganancia. Mientras T-03 no entregue costos con fuente, la salida lo dice así.
 - Un riesgo de 0 % se muestra como "sin pérdidas registradas".
 - Cada resultado incluye el número de años de historial y un aviso cuando son pocos.
@@ -201,6 +201,7 @@ Lo que el proyecto no puede afirmar debe decirse en la presentación y en la sal
 | Fuente de lluvia histórica: estaciones diarias del SMN o CHIRPS | Equipo | Pendiente |
 | Evaluación sin jitomate y comparación con costos | Equipo | Aplazada |
 | Texto original de los criterios del cronograma | Luis Angel | Pendiente |
+| Propuesta: tratar la pérdida como dato descriptivo (historial de pérdidas por municipio y cultivo) y no como modelo predictivo, hasta contar con una fuente de lluvia | Equipo | Propuesta pendiente |
 
 **Contradicciones de este documento, detectadas en la revisión del 14 de diciembre.** El agente se detiene en ellas hasta que el equipo decida. Las contradicciones 2 a 6 se resolvieron el 14 de diciembre de 2026 (ver Decisiones del equipo); la 1, validación del modelo de pérdida, sigue pendiente.
 
@@ -229,9 +230,14 @@ Aprobadas por Luis Angel Gonzalez el 14 de diciembre de 2026, tras el cierre de 
 - **Aceptación por grupo.** Cada grupo (total, riego, temporal, maíz por modalidad y alfalfa verde) se acepta o se rechaza por separado, con el criterio completo. El sistema usa el modelo donde se aceptó y la línea base en el resto.
 - **Resultado de la fase 2 con datos hasta 2024.** Ningún modelo de rendimiento ni de precio se acepta; el sistema usa las líneas base.
 
-* **Un candidato por medida.** Se elige un solo candidato por medida, el de menor MAE en log total, antes de ver la validación. La aceptación por grupo aplica a ese candidato y no permite escoger otro modelo por grupo.
+* **Un candidato por medida.** Se elige un solo candidato por medida, el de menor MAE en log total en la validación de 2024. La regla se fijó antes de ver resultados de modelos. La aceptación por grupo aplica a ese candidato y no permite escoger otro modelo por grupo.
 * **Línea base del sistema.** Repetir el último año, tanto para rendimiento como para precio.
 * **Años de historial.** Se retira como variable. No se vuelve a correr la comparación en 2024 por este cambio.
+
+**Decisiones añadidas el 17 de diciembre de 2026.**
+
+- **Experimentos con Random Forest.** Los notebooks 07a (rendimiento) y 07b (pérdida) son exploratorios y no cambian el sistema ni el criterio de aceptación. En 07a el bosque no se acepta en ningún grupo en la validación de 2024: su MAE en log total es 0.101 y el del promedio histórico, 0.094.
+- **Propuesta pendiente del equipo: pérdida como dato descriptivo.** Hasta contar con una fuente de lluvia, mostrar el historial de pérdidas por municipio y cultivo en lugar de un modelo predictivo. Razón, según 07b: entre los municipios con pérdida en al menos la mitad de los años anteriores, volvieron a perder 0 de 8 en 2022, 28 de 36 en 2023 y 0 de 28 en 2024; ni el bosque ni la frecuencia histórica son estables entre años. No es una decisión hasta que el equipo la apruebe.
 
 **API v0, decisiones del 15 de diciembre de 2026.**
 
@@ -248,3 +254,4 @@ Aprobadas por Luis Angel Gonzalez el 14 de diciembre de 2026, tras el cierre de 
 | 14 de diciembre de 2026 | Revisión del agente de VS Code: nueve cifras corregidas o acotadas con sus datos de origen, tres reglas ajustadas y seis contradicciones registradas como decisiones del equipo. Alcance, modelos, criterios y fechas no cambiaron. |
 | 14 de diciembre de 2026 | La cifra de 0.7 % de cambio mediano de la alfalfa de la versión inicial no se pudo reproducir con 2021 a 2024 y pudo haber usado 2025, el año de prueba. Se sustituyó por 0.98 % y 0.76 %. También se retiró el prototipo de Ridge y Random Forest, que no tenía código que lo respaldara. |
 | 15 de diciembre de 2026 | Resultado de la fase 2 con datos hasta 2024 (ningún modelo de rendimiento ni de precio se acepta). Decisiones registradas: escala log, umbral de 5 %, aceptación por grupo, un candidato por medida, línea base "repetir el último año" y retiro de los años de historial como variable. Criterio de aceptación de los modelos actualizado. |
+| 17 de diciembre de 2026 | Se registran los experimentos con Random Forest (07a y 07b), la propuesta pendiente sobre la pérdida y cuatro aclaraciones para que el documento coincida con el código: alcance de cultivos, mediana de precio, pesos del índice y regla del candidato por medida. |
