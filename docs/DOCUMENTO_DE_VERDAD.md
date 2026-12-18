@@ -48,7 +48,7 @@ Los datos agrícolas son consistentes y se pueden modelar. Los de lluvia no sirv
 | Rendimientos repetidos | Uno de cada cuatro rendimientos es idéntico al de otro municipio (notebook 02) | Declararlo como limitación: pueden estar asignados por zona |
 | Cambio anual del rendimiento | Con riego, cambio mediano anual de 0.7 % a 1.5 %; en temporal, 15 % en 2022 y 5 % en 2023 (notebook 02; solo 2021 a 2023, en tonelada y sin perennes) | La línea base "repetir el último año" será difícil de superar, sobre todo con riego |
 | Siniestros | 87 % de los registros de cultivos de ciclo en tonelada de 2021 a 2023 no tiene ninguno (89.3 % con 2024; 92.6 % con todos los registros de Hidalgo de 2021 a 2024); en Hidalgo el temporal de cultivos de ciclo perdió 12 % de la superficie en 2023 (10.0 % con perennes), unas cuatro veces lo de 2021 o 2022 | Un riesgo de 0 % significa "sin pérdidas registradas", no "sin riesgo" |
-| Alfalfa verde | 43 municipios, 215 filas, 0 siniestros; cambio mediano de 0.98 % con 2022 y 2023, y 0.76 % con 2022 a 2024 | No se modela pérdida para alfalfa |
+| Alfalfa verde | 43 municipios, 215 filas (172 de 2021 a 2024), 0 siniestros en 2021 a 2024; cambio mediano de 0.98 % con 2022 y 2023, y 0.76 % con 2022 a 2024 | No se modela pérdida para alfalfa |
 | Historial disponible | Para los objetivos 2022 a 2024, 2,352 de 2,597 filas con cosecha (cultivos de ciclo, en tonelada, sin alfalfa) tienen año anterior con cosecha (91 %; cifra de la revisión del agente). El 77 % anterior (3,199 de 4,162) incluía 2021 y 2025 | Las demás quedan fuera del entrenamiento y se cuentan |
 | Precipitación | 8,160 registros de 133 estaciones, solo el 2 de junio de 2025 hasta las 18:20; sin coordenadas ni municipio | No usar para entrenar; buscar un histórico |
 | Integridad | Los seis CSV originales tienen huellas SHA-256 registradas en `docs/` | `data/raw/` no se modifica nunca |
@@ -233,6 +233,13 @@ Aprobadas por Luis Angel Gonzalez el 14 de diciembre de 2026, tras el cierre de 
 * **Línea base del sistema.** Repetir el último año, tanto para rendimiento como para precio.
 * **Años de historial.** Se retira como variable. No se vuelve a correr la comparación en 2024 por este cambio.
 
+**API v0, decisiones del 15 de diciembre de 2026.**
+
+- **Alcance de la v0.** Cinco rutas: salud, cultivos, municipios, predicción y ranking, con Swagger en `/docs`. Sirve la línea base "repetir el último año"; no usa ningún modelo.
+- **Año estimado.** 2025, con datos hasta 2024. Pasa a 2026 solo después de la prueba final.
+- **Índice de viabilidad.** Fuera de la v0: la salida lo trae vacío con una nota. El ingreso por hectárea lleva la leyenda "no es ganancia: no incluye costos".
+- **Dato del año anterior en el sistema.** Si falta el año exacto, la API usa el más reciente con cosecha y avisa de qué año es. Esto vale solo para la API: en el entrenamiento esas filas siguen fuera (decisión 4).
+
 ## Registro de revisiones
 
 | Fecha | Cambio |
@@ -240,3 +247,4 @@ Aprobadas por Luis Angel Gonzalez el 14 de diciembre de 2026, tras el cierre de 
 | 14 de diciembre de 2026 | Primera versión completa. |
 | 14 de diciembre de 2026 | Revisión del agente de VS Code: nueve cifras corregidas o acotadas con sus datos de origen, tres reglas ajustadas y seis contradicciones registradas como decisiones del equipo. Alcance, modelos, criterios y fechas no cambiaron. |
 | 14 de diciembre de 2026 | La cifra de 0.7 % de cambio mediano de la alfalfa de la versión inicial no se pudo reproducir con 2021 a 2024 y pudo haber usado 2025, el año de prueba. Se sustituyó por 0.98 % y 0.76 %. También se retiró el prototipo de Ridge y Random Forest, que no tenía código que lo respaldara. |
+| 15 de diciembre de 2026 | Resultado de la fase 2 con datos hasta 2024 (ningún modelo de rendimiento ni de precio se acepta). Decisiones registradas: escala log, umbral de 5 %, aceptación por grupo, un candidato por medida, línea base "repetir el último año" y retiro de los años de historial como variable. Criterio de aceptación de los modelos actualizado. |
