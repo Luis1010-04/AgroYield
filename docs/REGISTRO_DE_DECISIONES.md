@@ -1,6 +1,6 @@
 # AgroYield AI: registro de decisiones
 
-Actualizado el 17 de diciembre de 2026, sobre `master` en el commit 235ebbb.
+Actualizado el 17 de diciembre de 2026, sobre `master` en el commit e029a5c, con el Documento del 17 de diciembre.
 
 Este registro reúne lo que el proyecto ha decidido hasta hoy y dónde está escrito. No crea reglas nuevas: **si algo de aquí no coincide con `docs/DOCUMENTO_DE_VERDAD.md` (en adelante, "el Documento"), manda el Documento**.
 
@@ -15,8 +15,6 @@ Este registro reúne lo que el proyecto ha decidido hasta hoy y dónde está esc
 
 - **Equipo:** la decisión está escrita en el Documento, en sus reglas, sus criterios o la sección "Decisiones del equipo".
 - **Agente (pendiente de revisión):** la tomó el agente de VS Code al implementar, o venía en la instrucción de una tarea, y no está en el Documento. Falta que el equipo la confirme.
-
-**La API v0 no está en `master`.** Vive en la rama `api-v0`, sin fusionar. Lo que este registro dice de ella sale solo de sus mensajes de commit (1de5ab3 y 7aae1d8).
 
 ---
 
@@ -39,7 +37,7 @@ El municipio no entra como categoría, y `anios_historial` está retirada. Para 
 
 **¿Cómo trato los datos?**
 
-- Solo Hidalgo, en toneladas: cultivos de ciclo más alfalfa verde.
+- Solo Hidalgo. Se entrena con los cultivos anuales (de ciclo) en tonelada más alfalfa verde; maíz grano y alfalfa verde son los cultivos del equipo, donde se juzga la aceptación.
 - Se lee con `latin-1` y comas de miles. Se agrupa por clave y se recalculan el rendimiento y el precio.
 - Sin cosecha, el rendimiento queda **vacío, nunca 0**. Un precio menor a 50 pesos por tonelada queda vacío.
 - Riego y temporal nunca se mezclan. Los atípicos se conservan.
@@ -49,7 +47,7 @@ El municipio no entra como categoría, y `anios_historial` está retirada. Para 
 
 - Se entrena con los años objetivo 2022 y 2023 y se valida con 2024. **2025 está cerrado** hasta la fase 4 y se abre una sola vez.
 - Un modelo se acepta si su MAE en logaritmo es menor que el de las **dos** líneas base y, en maíz grano y alfalfa verde, no es más de **5 % peor** en t/ha o pesos. Se juzga por grupo.
-- **Hoy no hay ningún modelo aceptado:** el sistema repite el último año, para rendimiento y para precio.
+- **Hoy no hay ningún modelo aceptado:** el sistema repite el último año, para rendimiento y para precio. La API v0 sirve esa línea base.
 - **2024 ya se usó:** cualquier cambio de diseño posterior ya no tiene una validación limpia, y hay que decirlo.
 - Si algo no está en el Documento, se pregunta. Un agente no lo decide.
 
@@ -95,7 +93,7 @@ El municipio no entra como categoría, y `anios_historial` está retirada. Para 
 |---|---|---|---|
 | **Ingreso por hectárea** | Rendimiento esperado × precio esperado. **No es ganancia**, porque no hay costos | `valor_por_ha` en `src/features/historial.py`; Documento, "Índice de viabilidad" | Descriptivo |
 | **Riesgo histórico** | Superficie siniestrada / sembrada, sumando los años anteriores con registro. Un 0 % significa "sin pérdidas registradas", no "sin riesgo" | `riesgo` en `src/features/historial.py` | Descriptivo |
-| **Índice de viabilidad** | Índice de 0 a 100 con cuatro componentes: ingreso, riesgo, estabilidad e historial | Documento, "Índice de viabilidad"; no tiene código | Pendiente (T-13) |
+| **Índice de viabilidad** | Índice de 0 a 100 con cuatro componentes: ingreso, riesgo, estabilidad e historial | Documento, "Índice de viabilidad"; no tiene código: la API v0 lo devuelve vacío, con una nota | Pendiente (T-13) |
 | **`rendimiento_real` y `precio_real`** | El valor del año objetivo. Solo sirven para medir el error en t/ha y pesos | Notebook 02c, sección 3 | No son variables: usarlas sería fuga de información |
 
 ---
@@ -194,6 +192,7 @@ Para elegir hiperparámetros solo con entrenamiento, se ajusta con 2022 y se mid
 
 - Es la prueba final y se corre **una sola vez**, con el modelo ya elegido. El resultado se reporta aunque sea malo (Documento, "Reglas comunes a los tres").
 - El código vacía sus medidas antes de calcular (`cerrar_prueba`). Las líneas base y los modelos se niegan a evaluarlo, y la auditoría solo cuenta sus filas, claves y vacíos (`src/evaluation/auditoria.py`).
+- La API se niega a arrancar si la configuración le pide un año que la obligaría a usar 2025 (`preparar` en `src/api/servicio.py`).
 - Las pruebas lo vigilan: `test_2025_no_influye_en_nada`, `test_las_lineas_base_se_niegan_a_evaluar_2025` y `test_la_prueba_2025_no_se_evalua`, entre otras.
 - Se abre en la fase 4, del 18 al 25 de enero de 2027 (Documento, "Criterios de aceptación por fase").
 
@@ -201,7 +200,7 @@ Para elegir hiperparámetros solo con entrenamiento, se ajusta con 2022 y se mid
 
 **Rendimiento y precio** (Documento, "Los tres modelos" y "Decisiones del equipo"):
 
-1. **Un solo candidato por medida:** el de menor MAE en logaritmo en el total, elegido antes de ver la validación.
+1. **Un solo candidato por medida:** el de menor MAE en logaritmo en el total de la validación de 2024. La regla se fijó antes de ver resultados de modelos.
 2. **Se juzga por grupo:** total, riego, temporal, maíz por modalidad y alfalfa verde.
 3. **Se acepta en un grupo si cumple las dos condiciones:**
    - Su MAE en logaritmo es **menor que el de las dos** líneas base.
@@ -216,7 +215,7 @@ Además:
 | Medida | Línea base 1 | Línea base 2 |
 |---|---|---|
 | Rendimiento | Repetir el último año | Promedio histórico |
-| Precio | Repetir el último año | Mediana de los últimos 3 años |
+| Precio | Repetir el último año | Mediana de los últimos 3 precios disponibles |
 | Pérdida | Frecuencia histórica de pérdida | Predecir siempre la clase más frecuente |
 
 **Pérdida:** se aceptaría si el recall de la clase "pérdida" es mayor que el de la línea base, sin una precisión cercana a cero (Documento). El Documento no da una cifra para "cercana a cero".
@@ -230,17 +229,17 @@ Además:
 
 **Pérdida: no hay modelo.** Para el componente de riesgo del índice, el Documento prevé "Modelo 3 o frecuencia histórica".
 
-**En el código de `master` no hay API:**
+**En el código:**
 
+- La API v0 (`src/api/`) sirve esa línea base y estima 2025 con datos hasta 2024. Si falta el año exacto, usa el más reciente con cosecha y avisa de qué año es (Documento, "API v0, decisiones del 15 de diciembre").
 - El comparador (`python -m src.models.comparador`) todavía estima con el promedio histórico y la mediana de precios (ver discrepancia 1).
-- La API v0, que repite el último año, está en la rama `api-v0`, sin fusionar (commit 1de5ab3).
 
 ### 5.5 Cuándo se puede cambiar
 
 - **Alcance, métricas, división de datos o criterios:** solo el equipo, y se anota en el Documento. Un agente nunca los cambia (Documento, "Propósito" y reglas anti-desvío).
 - **La línea base del sistema:** solo si un modelo cumple el criterio en validación.
 - **Una comparación nueva en 2024:** ya no sería una validación limpia, porque ese año se usó en la fase 2, y hay que decirlo (notebook 07a, "Qué es y qué no es este notebook"). En el 07b también se usó 2023 como validación.
-- **2025:** después de la prueba final, `anio_a_estimar` puede pasar a 2026 (comentario en `configs/proyecto.yaml`).
+- **2025:** después de la prueba final, `anio_a_estimar` puede pasar a 2026 (Documento, "API v0, decisiones del 15 de diciembre"; comentario en `configs/proyecto.yaml`).
 - **Los umbrales numéricos finos** se fijan con el equipo antes de comparar modelos y antes de abrir 2025 (Documento).
 - **Un resultado malo** se reporta tal cual (Documento, "Propósito", regla 5).
 
@@ -248,7 +247,7 @@ Además:
 
 ## 6. Tabla de decisiones
 
-Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisión.
+Hay 68 decisiones: **52 del equipo** y **16 del agente**, pendientes de revisión.
 
 ### 6.1 Alcance y datos
 
@@ -256,7 +255,7 @@ Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisió
 |---|---|---|---|---|---|---|
 | 1 | Estado | Entrenar con Hidalgo | Es la pregunta del proyecto | Documento, "Pregunta y alcance"; `estado` en la configuración | Equipo | Vigente |
 | 2 | Valle del Mezquital | Se reporta aparte. La lista son los 22 municipios del DDR Mixquiahuala | El Documento lo pide | Documento; `valle_mezquital` en la configuración | Equipo | Provisional |
-| 3 | Cultivos del equipo | Maíz grano y alfalfa verde. La alfalfa es perenne y solo de riego | Alcance del proyecto | Documento, "Pregunta y alcance"; `cultivos_equipo` | Equipo | Vigente |
+| 3 | Cultivos | Se entrena con los cultivos anuales en tonelada más alfalfa verde. Maíz grano y alfalfa verde son los cultivos del equipo, donde se juzga la aceptación. La alfalfa es perenne y solo de riego | Alcance del proyecto | Documento, "Pregunta y alcance" (17 de diciembre); `cultivos_equipo` | Equipo | Vigente |
 | 4 | Modalidades | Riego y temporal siempre por separado, nunca en un mismo promedio | Se comportan muy distinto | Documento, alcance y regla 14 | Equipo | Vigente |
 | 5 | Unidad | Solo tonelada; los perennes fuera, salvo la alfalfa verde | 96.1 % de Hidalgo está en tonelada | Documento, regla 13 y tabla de datos | Equipo | Vigente |
 | 6 | Lectura | `latin-1` y `thousands=","` | Los CSV no son UTF-8 y usan comas de miles | Documento, regla 4; `src/data/carga.py` | Equipo | Vigente |
@@ -276,7 +275,7 @@ Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisió
 |---|---|---|---|---|---|---|
 | 16 | Objetivos | Rendimiento y precio como log(valor / valor del año anterior) | Permite comparar cultivos de escalas muy distintas | Documento, regla 8; notebook 02c, sección 2.1 | Equipo | Vigente |
 | 17 | Objetivo de pérdida | Superficie siniestrada de al menos 20 % de la sembrada; solo maíz de temporal | Definición del tercer modelo | Documento, "Los tres modelos" | Equipo | Vigente |
-| 18 | Pérdida en alfalfa | No se modela | 0 siniestros en sus 215 filas | Documento, tabla de datos; prueba `test_cifras_del_documento_de_verdad` | Equipo | Vigente |
+| 18 | Pérdida en alfalfa | No se modela | 0 siniestros de 2021 a 2024 (172 de sus 215 filas) | Documento, tabla de datos (17 de diciembre); prueba `test_cifras_del_documento_de_verdad` | Equipo | Vigente |
 | 19 | Variables | Las siete medidas del año previo, dos resúmenes del historial, y cultivo, modalidad y ciclo | Se conocen antes del año objetivo | Documento, decisión 3 | Equipo | Vigente |
 | 20 | `anios_historial` | Se retira de cualquier modelo futuro; la comparación de 2024 no se repite | Funciona como un disfraz del año | Documento, decisiones del 15 de diciembre; notebook 03, sección 10 | Equipo | Vigente |
 | 21 | Municipio | No entra en *one-hot*; lo representa su historial | El Documento pide representarlo con su historial | Documento, regla 10 y decisión 3 | Equipo | Vigente |
@@ -284,7 +283,7 @@ Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisió
 | 23 | Escalado | `StandardScaler` en los modelos lineales; Random Forest no lo usa | Los lineales penalizan coeficientes | Documento, regla 11; notebook 03, sección 3 | Equipo | Vigente |
 | 24 | Filas sin año anterior | Quedan fuera y se cuentan. Usar un rendimiento más viejo sería un experimento futuro | No hay con qué calcular el cambio | Documento, regla 12 y decisión 4; notebook 02c, sección 2.2 | Equipo | Vigente |
 | 25 | Promedio histórico | Media de todos los años anteriores con cosecha | Es lo que ya hacía el comparador | Notebook 02c, tabla de decisiones | Agente (pendiente de revisión) | Vigente |
-| 26 | Mediana de precio | Mediana de los últimos 3 precios válidos disponibles | El Documento dice "últimos 3 años" sin más detalle | `mediana_ultimos_precios` en `src/features/historial.py`; `anios_para_precio` | Agente (pendiente de revisión) | Vigente |
+| 26 | Mediana de precio | Mediana de los últimos 3 precios válidos disponibles | Así la define el Documento desde el 17 de diciembre | Documento, "Los tres modelos"; `mediana_ultimos_precios` en `src/features/historial.py`; `anios_para_precio` | Equipo | Vigente |
 | 27 | Sin cosecha el año anterior | La fila sale, aunque haya registro ese año (37 filas entre 2022 y 2024) | No hay rendimiento anterior para calcular el cambio | `marcar_descartes` en `src/features/tabla_modelado.py`; notebook 02c, sección 2.2 | Agente (pendiente de revisión) | Vigente |
 | 28 | Precio inválido en uno de los dos años | La fila sirve para rendimiento y no para precio | No se pierde el dato de rendimiento | `construir_tabla`; `test_precio_invalido_sale_del_precio_pero_no_del_rendimiento` | Agente (pendiente de revisión) | Vigente |
 | 29 | Cultivos con pocas filas | Con menos de 10 filas de entrenamiento van a "otros" | Con tan pocos casos el modelo memorizaría | `minimo_filas_cultivo`; notebook 03, sección 3 | Agente (pendiente de revisión) | Vigente |
@@ -299,10 +298,10 @@ Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisió
 | 33 | Ajustar solo con entrenamiento | Escaladores, codificadores y medianas dentro de `Pipeline` y `ColumnTransformer` | Que nada aprenda de validación ni de prueba | Documento, regla 3; `test_el_escalador_y_el_codificador_salen_solo_del_entrenamiento` | Equipo | Vigente |
 | 34 | Escala del error | La principal es el MAE en logaritmo; t/ha y pesos, solo para maíz grano y alfalfa verde | Permite comparar cultivos distintos | Documento, decisión 1 | Equipo | Vigente |
 | 35 | Modelos de rendimiento y precio | Uno por medida, con la modalidad como variable; métricas por separado; el maíz se juzga por modalidad; la alfalfa va aparte | Un total esconde diferencias grandes | Documento, decisión 2 | Equipo | Vigente |
-| 36 | Líneas base | Rendimiento: repetir el último año y promedio histórico. Precio: repetir y mediana de 3 años. Pérdida: frecuencia histórica y clase más frecuente | Lo mínimo que un modelo debe superar | Documento, "Los tres modelos"; `LINEAS_BASE` en `src/evaluation/lineas_base.py` | Equipo | Vigente |
+| 36 | Líneas base | Rendimiento: repetir el último año y promedio histórico. Precio: repetir y mediana de los últimos 3 precios disponibles. Pérdida: frecuencia histórica y clase más frecuente | Lo mínimo que un modelo debe superar | Documento, "Los tres modelos"; `LINEAS_BASE` en `src/evaluation/lineas_base.py` | Equipo | Vigente |
 | 37 | Criterio de rendimiento y precio | MAE en logaritmo menor que el de las dos líneas base y, en maíz y alfalfa, no más de 5 % peor en la otra escala | La escala principal es la logarítmica, y en la otra el modelo no debe ser claramente peor (decisión 1) | Documento, "Los tres modelos" y decisiones del 15 de diciembre; `tolerancia_otra_escala` | Equipo | Vigente |
 | 38 | Aceptación por grupo | Cada grupo se acepta o se rechaza por separado | El modelo se usa solo donde ayuda | Documento, decisiones del 15 de diciembre | Equipo | Vigente |
-| 39 | Un candidato por medida | El de menor MAE en logaritmo en el total, antes de ver la validación | Elegir uno por grupo premiaría la suerte | Documento, decisiones del 15 de diciembre; notebook 03, sección 13 | Equipo | Vigente |
+| 39 | Un candidato por medida | El de menor MAE en logaritmo en el total de la validación de 2024. La regla se fijó antes de ver resultados de modelos | Elegir uno por grupo premiaría la suerte | Documento, decisiones del 15 de diciembre, aclarada el 17; notebook 03, sección 13 | Equipo | Vigente |
 | 40 | Criterio de pérdida | Recall de "pérdida" mayor que el de la línea base, sin una precisión cercana a cero. El Documento no da una cifra para "cercana a cero" | Una pérdida sin aviso es el error más caro | Documento, "Los tres modelos"; notebook 07b, sección 4 | Equipo | Vigente |
 | 41 | R² global | No se usa como criterio | Separar cultivos basta para que salga alto | Documento, "Reglas comunes a los tres" | Equipo | Vigente |
 | 42 | Prueba 2025 | Se corre una vez, con el modelo ya elegido, y se reporta aunque sea mala | Ninguna decisión se ajusta mirando 2025 | Documento, "Reglas comunes a los tres" | Equipo | Vigente |
@@ -322,29 +321,33 @@ Hay 64 decisiones: **46 del equipo** y **18 del agente**, pendientes de revisió
 | 51 | Línea base del sistema | Repetir el último año, para rendimiento y para precio | Una sola regla, fácil de explicar | Documento, decisiones del 15 de diciembre; notebook 03, sección 13 | Equipo | Vigente |
 | 52 | Costos | Sin costos con fuente, el ingreso por hectárea no es ganancia, y la salida lo dice | No hay costos en los datos | Documento, alcance e índice | Equipo | Vigente |
 | 53 | Riesgo 0 % | Se muestra como "sin pérdidas registradas" | No significa "sin riesgo" | Documento, tabla de datos e índice | Equipo | Vigente |
-| 54 | Índice de viabilidad | De 0 a 100, con pesos configurables | Propuesta pendiente de confirmar (T-13) | Documento, "Índice de viabilidad" | Equipo | Pendiente |
+| 54 | Índice de viabilidad | De 0 a 100. Los pesos se fijarán en `configs/proyecto.yaml` cuando el equipo confirme el índice; hoy no existen | Propuesta pendiente de confirmar (T-13) | Documento, "Índice de viabilidad" (17 de diciembre) | Equipo | Pendiente |
 | 55 | Comparador | Ordena por valor por hectárea; el riesgo va en su propia columna; con menos de 3 años de historial va aparte; los perennes van aparte | Que el usuario valore el riesgo por su cuenta | `src/models/comparador.py`; `minimo_anios_historial`; commit cec1357; ver discrepancia 1 | Agente (pendiente de revisión) | Vigente |
-| 56 | API v0: falta el año anterior | Usa el más reciente con cosecha y avisa de qué año es | El commit no da la razón | Commit 1de5ab3, rama `api-v0` sin fusionar; ver discrepancia 9 | Agente (pendiente de revisión) | Pendiente |
-| 57 | API v0: alfalfa en `/ranking` | Va en un bloque "perennes" aparte, sin posición | Es perenne y no se decide cada ciclo | Commit 7aae1d8, rama `api-v0` sin fusionar | Agente (pendiente de revisión) | Pendiente |
+| 56 | API: falta el año anterior | Si falta el año exacto, la API usa el más reciente con cosecha y avisa de qué año es. Vale solo para la API: en el entrenamiento esas filas siguen fuera | El Documento no da la razón; la limita a la API por la decisión 4 | Documento, "API v0, decisiones del 15 de diciembre"; `src/api/servicio.py`; commit 1de5ab3 | Equipo | Vigente |
+| 57 | API: alfalfa en `/ranking` | Va en un bloque "perennes" aparte, sin posición | Es perenne y no se decide cada ciclo | `rankear` en `src/api/servicio.py`; commit 7aae1d8 | Agente (pendiente de revisión) | Vigente |
+| 58 | API v0: alcance | Cinco rutas: salud, cultivos, municipios, predicción y ranking, con Swagger en `/docs`. Sirve la línea base "repetir el último año" y no usa ningún modelo | No se aceptó ningún modelo | Documento, "API v0, decisiones del 15 de diciembre"; `src/api/main.py`; commit 1de5ab3 | Equipo | Vigente |
+| 59 | API v0: año estimado | 2025, con datos hasta 2024. Pasa a 2026 solo después de la prueba final | 2025 es la prueba y sigue cerrada | Documento, "API v0, decisiones del 15 de diciembre"; `anio_a_estimar`; `preparar` en `src/api/servicio.py`, que se niega a arrancar si tendría que usar 2025 | Equipo | Vigente |
+| 60 | API v0: índice e ingreso | El índice sale vacío, con una nota. El ingreso por hectárea lleva la leyenda "no es ganancia: no incluye costos" | El índice no está confirmado (T-13) y no hay costos | Documento, "API v0, decisiones del 15 de diciembre" e "Índice de viabilidad"; `src/api/servicio.py` | Equipo | Vigente |
 
 ### 6.5 Proceso
 
 | # | Tema | Decisión | Razón | Evidencia | Quién | Estado |
 |---|---|---|---|---|---|---|
-| 58 | Numeración de fases | La del cronograma: 1 Datos y base, 2 Modelos, 3 Integración y 4 Cierre | Había dos numeraciones | Documento, decisión 5; commit 2e74e1d | Equipo | Vigente |
-| 59 | Salidas de los notebooks | Se guardan limpias, con una copia HTML ejecutada de cada notebook de resultados | Reproducibilidad | Documento, decisión 6 y regla 15; ver discrepancia 6 | Equipo | Vigente |
-| 60 | Reproducibilidad | `random_state=42`; *Restart & Run All*; se puede repetir desde un clon limpio | Que cualquiera obtenga lo mismo | Documento, regla 15 y "Criterios que valen en todas las fases" | Equipo | Vigente |
-| 61 | Fuera de alcance | Agrupamiento de municipios | El Documento no da la razón | Documento, decisión 7 | Equipo | Vigente |
+| 61 | Numeración de fases | La del cronograma: 1 Datos y base, 2 Modelos, 3 Integración y 4 Cierre | Había dos numeraciones | Documento, decisión 5; commit 2e74e1d | Equipo | Vigente |
+| 62 | Salidas de los notebooks | Se guardan limpias, con una copia HTML ejecutada de cada notebook de resultados | Reproducibilidad | Documento, decisión 6 y regla 15; ver discrepancia 4 | Equipo | Vigente |
+| 63 | Reproducibilidad | `random_state=42`; *Restart & Run All*; se puede repetir desde un clon limpio | Que cualquiera obtenga lo mismo | Documento, regla 15 y "Criterios que valen en todas las fases" | Equipo | Vigente |
+| 64 | Fuera de alcance | Agrupamiento de municipios | El Documento no da la razón | Documento, decisión 7 | Equipo | Vigente |
 
 ### 6.6 Experimentos exploratorios 07a y 07b
 
-No cambian el sistema, el criterio ni la línea base (notebooks 07a y 07b; commit af095fb). Varias de estas decisiones venían en la instrucción de la tarea y no están en el Documento.
+No cambian el sistema, el criterio ni la línea base (notebooks 07a y 07b; commit af095fb). El Documento los registra como exploratorios desde el 17 de diciembre. Los detalles de su diseño venían en la instrucción de la tarea o los tomó el agente, y no están en el Documento.
 
 | # | Tema | Decisión | Razón | Evidencia | Quién | Estado |
 |---|---|---|---|---|---|---|
-| 62 | Diseño del 07a | Las mismas variables de la fase 2, con `anios_historial`. El árbol y el bosque se comparan en 2022 y 2023. La búsqueda usa el MAE en logaritmo. 2024 se evalúa una sola vez | Es una repetición explicativa; 2024 ya se había usado | Notebook 07a, tabla de decisiones | Agente (pendiente de revisión) | Vigente |
-| 63 | Esquema de años del 07b | Entrenar con 2022, validar con 2023 y contar falsas alarmas con 2024 | 2024 no tiene pérdidas | `experimentos.perdida.esquema`; notebook 07b, sección 2 | Agente (pendiente de revisión) | Provisional |
-| 64 | Reglas del 07b | La frecuencia histórica avisa si hubo pérdida en al menos la mitad de los años, por municipio y ciclo. Tras una pérdida total, la fila se queda. La búsqueda usa el F1 de "pérdida". No entran `anios_historial`, cultivo ni modalidad | Las del 07b, en su tabla de decisiones; la regla de aviso se fijó antes de ver resultados | `frecuencia_para_avisar`; `src/evaluation/evaluar_perdida.py`; `src/features/tabla_perdida.py`; notebook 07b, tabla de decisiones | Agente (pendiente de revisión) | Provisional |
+| 65 | Experimentos con Random Forest | 07a y 07b son exploratorios y no cambian el sistema ni el criterio de aceptación. En 07a el bosque no se acepta en ningún grupo: MAE en logaritmo total de 0.101, contra 0.094 del promedio histórico | El bosque no cumplió el criterio en 2024; el 07b usa un esquema provisional | Documento, "Decisiones añadidas el 17 de diciembre"; notebooks 07a y 07b | Equipo | Vigente |
+| 66 | Diseño del 07a | Las mismas variables de la fase 2, con `anios_historial`. El árbol y el bosque se comparan en 2022 y 2023. La búsqueda usa el MAE en logaritmo. 2024 se evalúa una sola vez | Es una repetición explicativa; 2024 ya se había usado | Notebook 07a, tabla de decisiones | Agente (pendiente de revisión) | Vigente |
+| 67 | Esquema de años del 07b | Entrenar con 2022, validar con 2023 y contar falsas alarmas con 2024 | 2024 no tiene pérdidas | `experimentos.perdida.esquema`; notebook 07b, sección 2 | Agente (pendiente de revisión) | Provisional |
+| 68 | Reglas del 07b | La frecuencia histórica avisa si hubo pérdida en al menos la mitad de los años, por municipio y ciclo. Tras una pérdida total, la fila se queda. La búsqueda usa el F1 de "pérdida". No entran `anios_historial`, cultivo ni modalidad | Las del 07b, en su tabla de decisiones; la regla de aviso se fijó antes de ver resultados | `frecuencia_para_avisar`; `src/evaluation/evaluar_perdida.py`; `src/features/tabla_perdida.py`; notebook 07b, tabla de decisiones | Agente (pendiente de revisión) | Provisional |
 
 ---
 
@@ -362,22 +365,21 @@ No cambian el sistema, el criterio ni la línea base (notebooks 07a y 07b; commi
 | Fuente de lluvia histórica: estaciones diarias del SMN o CHIRPS | Equipo | Pendiente |
 | Evaluación sin jitomate y comparación con costos | Equipo | Aplazada |
 | Texto original de los criterios del cronograma | Luis Angel | Pendiente |
+| Propuesta: tratar la pérdida como dato descriptivo (historial de pérdidas por municipio y cultivo) y no como modelo predictivo, hasta contar con una fuente de lluvia | Equipo | Propuesta pendiente |
 
 ### 7.2 Pendientes que surgieron del trabajo
 
 Las detectó el agente; ninguna está decidida.
 
 1. **¿El comparador se pasa a "repetir el último año"?** Hoy usa el promedio y la mediana (discrepancia 1).
-2. **¿Qué hace el sistema si falta el año anterior al estimar?** La API v0 usa el más reciente con cosecha (discrepancia 9).
-3. **¿Cuánto es "una precisión cercana a cero"** en el criterio de pérdida?
-4. **La regresión logística para pérdida no se ha corrido.** El Documento la pide junto con Random Forest; solo existe el bosque del 07b.
-5. **¿Qué regla usa la frecuencia histórica de pérdida?** La del 07b es provisional (fila 64).
-6. **¿La pérdida se juzga solo en Primavera-Verano?** Todas las pérdidas son de ese ciclo, y las 21 filas de Otoño-Invierno de cada año no tienen ninguna (notebook 07b, sección 1).
-7. **Fusionar la rama `api-v0`**, que hoy no está en `master`.
+2. **¿Cuánto es "una precisión cercana a cero"** en el criterio de pérdida?
+3. **La regresión logística para pérdida no se ha corrido.** El Documento la pide junto con Random Forest; solo existe el bosque del 07b.
+4. **¿Qué regla usa la frecuencia histórica de pérdida?** La del 07b es provisional (fila 68).
+5. **¿La pérdida se juzga solo en Primavera-Verano?** Todas las pérdidas son de ese ciclo, y las 21 filas de Otoño-Invierno de cada año no tienen ninguna (notebook 07b, sección 1).
 
 ### 7.3 PROPUESTA pendiente del equipo (no es una decisión)
 
-**Tratar la pérdida como dato descriptivo, y no como modelo predictivo, hasta contar con una fuente de lluvia.** Se mostraría el historial de pérdidas por municipio.
+**Tratar la pérdida como dato descriptivo, y no como modelo predictivo, hasta contar con una fuente de lluvia.** Se mostraría el historial de pérdidas por municipio y cultivo. El Documento la registra desde el 17 de diciembre como propuesta pendiente del equipo ("Decisiones añadidas el 17 de diciembre" y "Decisiones pendientes").
 
 **Razón:** en el notebook 07b, ni el bosque ni la frecuencia histórica se mantienen estables entre años. 2022, 2023 y 2024 se comportan distinto (07b, secciones 3 a 6):
 
@@ -391,15 +393,13 @@ Esta propuesta no cambia nada hasta que el equipo decida, y la decisión de cóm
 
 ## 8. Discrepancias
 
-Son puntos donde el código, la configuración o los notebooks no coinciden con el Documento. Aquí solo se listan; ninguna se resolvió.
+Son puntos donde el código, la configuración o los notebooks no coinciden con el Documento. Aquí solo se listan; ninguna se resolvió en el código.
+
+El Documento del 17 de diciembre resolvió cuatro que estaban en la versión anterior de este registro: el alcance de cultivos, la mediana de precio, los pesos del índice y la regla del año anterior en la API.
 
 1. **El comparador no usa la línea base del sistema.** El Documento fija "repetir el último año" para rendimiento y precio. `resumir_historial` (`src/features/historial.py`), que usa `src/models/comparador.py`, estima el rendimiento con el promedio de los años anteriores y el precio con la mediana de los últimos 3.
 2. **`anios_historial` sigue en el código de los modelos.** El Documento la retira de cualquier modelo futuro. Sigue en `VARIABLES` (`src/features/tabla_modelado.py`) y, por lo tanto, en `COLUMNAS_X` (`src/models/regresion.py`): un nuevo entrenamiento con ese código la incluiría. Los notebooks 03 y 07a la usan a propósito; el 07b no.
-3. **El alcance de cultivos.** En "Pregunta y alcance", el Documento dice "maíz grano y alfalfa", y que otros cultivos no entran sin aprobación del equipo. La tabla de modelado usa todos los cultivos de ciclo en tonelada, más la alfalfa verde, como piden la regla 13 y la tabla "Los tres modelos"; el comparador usa todos los cultivos en tonelada. El Documento da por resuelta la contradicción 3, pero la tabla de alcance no cambió.
-4. **El esquema del 07b valida con 2023, que la regla 1 pone en entrenamiento.** El notebook lo declara provisional, a la espera de la contradicción 1.
-5. **La mediana de precio.** El Documento dice "mediana de los últimos 3 años"; el código usa los últimos 3 precios válidos disponibles (`mediana_ultimos_precios`). Para los objetivos 2022 a 2024 dan lo mismo, porque hay como mucho tres años previos. Al estimar 2025 podrían diferir si a un cultivo le falta un año.
-6. **Las copias HTML de los notebooks no se versionan.** La decisión 6 conserva una copia HTML ejecutada de cada notebook de resultados. `.gitignore` excluye `reports/results/*`, así que un clon del repositorio no las trae.
-7. **Los pesos del índice no están en la configuración.** El Documento dice que son configurables en `configs/proyecto.yaml`, y ese archivo no tiene una sección para ellos: el índice sigue pendiente.
-8. **El comparador muestra un riesgo de 0 % como "0.0%"** (`dar_formato` en `src/models/comparador.py`). El Documento pide mostrarlo como "sin pérdidas registradas", en la sección del índice y la salida de la API. El comparador lo aclara en una nota al pie.
-9. **La API v0 usa un año más viejo si falta el anterior** (rama `api-v0`, sin fusionar, commit 1de5ab3). La decisión 4 del Documento dice que usar un rendimiento más antiguo es un experimento futuro que debe aprobar el equipo. Esa decisión habla de las filas de entrenamiento y la API de estimar 2025, pero la regla de la API no está en el Documento.
-10. **El notebook 02c cita una cifra que el Documento ya corrigió.** En la sección 2.3 dice "El documento de verdad dice −3.35". El Documento actual dice −3.07, la misma cifra que calcula el notebook.
+3. **El esquema del 07b valida con 2023, que la regla 1 pone en entrenamiento.** El notebook lo declara provisional, a la espera de la contradicción 1.
+4. **Las copias HTML de los notebooks no se versionan.** La decisión 6 conserva una copia HTML ejecutada de cada notebook de resultados. `.gitignore` excluye `reports/results/*`, así que un clon del repositorio no las trae.
+5. **El comparador muestra un riesgo de 0 % como "0.0%"** (`dar_formato` en `src/models/comparador.py`). El Documento pide mostrarlo como "sin pérdidas registradas". La API sí lo hace; el comparador solo lo aclara en una nota al pie.
+6. **El notebook 02c cita una cifra que el Documento ya no da.** En la sección 2.3 dice "El documento de verdad dice −3.35". El Documento dice −3.07 (regla 8), la misma cifra que calcula el notebook. El Documento del 17 de diciembre no cambió esa regla: lo que falta corregir es el texto del notebook.
