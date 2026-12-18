@@ -13,6 +13,7 @@ REQUIRED_DIRS = [
     "src/features",
     "src/models",
     "src/evaluation",
+    "src/api",
     "tests",
     "models",
     "reports/figures",
@@ -33,6 +34,7 @@ REQUIRED_FILES = [
     "src/features/__init__.py",
     "src/models/__init__.py",
     "src/evaluation/__init__.py",
+    "src/api/__init__.py",
 ]
 
 NOTEBOOKS = [
